@@ -1,6 +1,6 @@
 {
   "$schema_id": "pecvd-twin.geometry-config/1",
-  "geometry_revision": "producer-se-ccp-cell-1.0.0",
+  "geometry_revision": "producer-se-ccp-cell-1.1.0",
   "template_id": "producer_se_ccp_twin_300",
   "title": "Producer SE based twin-module PECVD tool: representative CCP process cell A (active), cell B (idle), linear vacuum transfer and EFEM",
   "source": {
@@ -8,7 +8,9 @@
     "note": "Cell A interior reuses the repository's representative CCP PECVD chamber geometry (ccp-pecvd-300 v1.3.0). Whole-tool proportions and the twin-module arrangement follow public descriptions of the Applied Materials Producer platform (Twin-Chamber). The Producer SE configuration, dimensions, chamber options, robot type and pump topology of a specific installed tool are NOT known; everything here is a representative configuration, not OEM CAD.",
     "references": [
       "https://www.appliedmaterials.com/kr/ko/semiconductor/products/create/dielectrics-deposition/producer-cvd.html (product page; HTTP 403 when fetched on 2026-11-24, not consulted)",
-      "https://ir.appliedmaterials.com/static-files/b5ac57a5-eaf0-4613-813b-73b45d8995ea (Applied Materials 2001 report: Producer / Twin-Chamber / SE named; platform-level only)"
+      "https://ir.appliedmaterials.com/static-files/b5ac57a5-eaf0-4613-813b-73b45d8995ea (Applied Materials 2001 report: Producer / Twin-Chamber / SE named; platform-level only)",
+      "https://patents.google.com/patent/US5855681A/en (Applied Materials: tandem process regions in one body, common exhaust channel, one throttle valve and pump; hinged lid with gas distribution; remote clean source)",
+      "https://patents.google.com/patent/US10428426B2/en (Applied Materials: twin-volume chamber, shared remote plasma source with a central gas feed)"
     ]
   },
   "units": "m",
@@ -29,9 +31,9 @@
     "inner_height": 0.24,
     "floor_thickness": 0.04,
     "floor_bore_diameter": 0.13,
-    "top_flange_outer_diameter": 0.66,
+    "top_flange_outer_diameter": 0.59,
     "top_flange_height": 0.04,
-    "bottom_flange_outer_diameter": 0.66,
+    "bottom_flange_outer_diameter": 0.59,
     "bottom_flange_height": 0.03,
     "lid_thickness": 0.05,
     "lid_diameter": 0.67,
@@ -106,17 +108,17 @@
       "gate_travel": 0.065
     },
     "viewport": {
-      "azimuth_deg": 45,
+      "azimuth_deg": 270,
       "center_y": 0.161,
       "bore_diameter": 0.06,
       "flange_diameter": 0.12,
       "flange_thickness": 0.014,
-      "tube_length": 0.045,
+      "tube_length": 0.07,
       "window_diameter": 0.08,
       "window_thickness": 0.008
     },
     "pressure_tap": {
-      "azimuth_deg": 120,
+      "azimuth_deg": 0,
       "center_y": 0.125,
       "bore_diameter": 0.016,
       "sensor_body_diameter": 0.06,
@@ -124,7 +126,7 @@
       "standoff_length": 0.06
     },
     "exhaust": {
-      "azimuth_deg": 320,
+      "azimuth_deg": 90,
       "center_y": 0.04,
       "bore_diameter": 0.064,
       "flange_diameter": 0.13,
@@ -191,9 +193,9 @@
       0.16
     ],
     "gas_panel_center": [
-      0.0,
+      0.62,
       0.23,
-      0.48
+      0.0
     ],
     "mfc_block_size": [
       0.045,
@@ -294,7 +296,8 @@
       "ffu_height": 0.18,
       "panel_thickness": 0.012,
       "frame_size": 0.04,
-      "door_zone_depth": 0.08
+      "door_zone_depth": 0.08,
+      "nameplate": "np_producer_tool"
     },
     "atm_robot": {
       "axis_offset_from_back_wall": 0.38,
@@ -344,11 +347,11 @@
   "tool": {
     "note": "Whole-tool arrangement in the instance frame (origin = cell A axis at pedestal height, station toward -X). Idle module sizes are world-aligned extents [x, height, z]; `facing` points from the module to the transfer chamber. Representative; not measured.",
     "twin": {
-      "cell_b_offset_z": 1.05,
+      "cell_b_offset_z": 0.72,
       "module_x0": -0.43,
       "module_x1": 0.96,
       "module_z0": -0.66,
-      "module_z1": 1.72,
+      "module_z1": 1.38,
       "skin_top_y": 1.02,
       "skin_bottom_clear": 0.0
     },
@@ -394,6 +397,36 @@
       0.505,
       -0.505
     ],
-    "frame_feet_inset": 0.06
+    "frame_feet_inset": 0.06,
+    "twin_body": {
+      "note": "One machined body around both cells (AMAT tandem chamber patent US5855681: two process regions in one body separated by an interior wall, each with its own pumping channel feeding a common exhaust channel, one throttle valve and one pump). Extents are measured from each cell axis; the shared wall lies on the mid-plane between the cells. Representative; not measured.",
+      "front_face_offset": 0.012,
+      "side_clearance": 0.04,
+      "rear_clearance": 0.04
+    },
+    "shared_exhaust": {
+      "note": "Common exhaust channel on the mid-plane of the shared wall, then a vertical line below the body with the throttle valve and the isolation valve; the foreline goes down through the raised floor to the dry pump in the subfab (not drawn; pump_center_y is kept only as the former in-bay position). US5855681, US10428426. Positions are representative.",
+      "channel_diameter": 0.064,
+      "drop_x": 0.0,
+      "throttle_top_y": -0.07,
+      "throttle_body_length": 0.11,
+      "isolation_valve_center_y": -0.33,
+      "pump_center_y": -0.62
+    },
+    "remote_clean": {
+      "note": "One remote plasma source shared by the cell pair above the lids, feeding both cells through a central gas feed block (US10428426; position on the lids is representative). Process gas reaches both cells through one line split by a T (US5855681).",
+      "source_size": [
+        0.22,
+        0.2,
+        0.2
+      ],
+      "source_center_y": 0.72,
+      "feed_block_size": [
+        0.09,
+        0.05,
+        0.09
+      ],
+      "feed_tube_diameter": 0.02
+    }
   }
 }

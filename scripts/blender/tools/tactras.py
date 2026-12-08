@@ -30,15 +30,15 @@ def build(env, P):
     F = st["floorY"]
     pm = env["pm01"]
     tc = st["tc"]
-    module_skin(G, P, "pm01_enclosure", pm["x0"], pm["x1"], pm["z0"], pm["z1"], F, pm["y1"], cover=True, tc_cut=(-tc["halfWidth"] - 0.012, tc["halfWidth"] + 0.012, tc["bottomY"] - 0.012, tc["topY"] + 0.012), top_boxes=False)
+    module_skin(G, P, "pm01_enclosure", pm["x0"], pm["x1"], pm["z0"], pm["z1"], F, pm["y1"], cover=True, tc_cut=(-tc["halfWidth"] - 0.012, tc["halfWidth"] + 0.012, tc["bottomY"] - 0.012, tc["topY"] + 0.012), top_boxes=False, nameplate="np_etch_pm01", utilities=[('tag_pcw_s', 0.012), ('tag_pcw_r', 0.012), ('tag_n2', 0.009), ('tag_proc_gas', 0.008), ('tag_exh', 0.03)])
     chamber_top(G, P, "pm01_enclosure", (pm["x0"] + pm["x1"]) / 2 - 0.1, (pm["z0"] + pm["z1"]) / 2, pm["y1"], dict(cover=True))
-    mainframe_skin(G, P, st["efem"]["x1"] + 0.004, pm["x0"] - 0.004, tc["halfWidth"] + 0.1, F, 0.62)
+    mainframe_skin(G, P, st["efem"]["x1"] + 0.004, pm["x0"] - 0.004, tc["halfWidth"] + 0.1, F, 0.62, nameplate="np_etch_tool")
     for im in env["idleModules"]:
         cx, _, cz = im["center"]
         sx, sy, sz = im["size"]
         aid = f"{im['moduleId'].lower().replace('-', '')}_enclosure"
         outward = "-z" if im["facing"][2] > 0 else "+z"
-        module_skin(G, P, aid, cx - sx / 2, cx + sx / 2, cz - sz / 2, cz + sz / 2, F, F + sy, cover=True, doors_on=(outward,), top_boxes=False)
+        module_skin(G, P, aid, cx - sx / 2, cx + sx / 2, cz - sz / 2, cz + sz / 2, F, F + sy, cover=True, doors_on=(outward,), filled=True, top_boxes=False, nameplate=f"np_etch_{im['moduleId'].lower().replace('-', '')}")
         chamber_top(G, P, aid, cx, cz, F + sy, dict(cover=True))
     for k, z in enumerate(env["idleLoadPortsZ"]):
         idle_load_port(G, P, f"lp{k + 2}", z, st["loadPort"], st["efem"], F)

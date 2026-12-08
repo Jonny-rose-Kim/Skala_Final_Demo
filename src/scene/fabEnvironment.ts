@@ -25,6 +25,7 @@ import type { MaterialLibrary } from "../materials/materialLibrary";
 import type { EnvironmentSettings } from "../presentation/store";
 import { FabOverhead, type DecorVehicleSource, type OverheadConfig } from "./fabOverhead";
 import { FabZones, type ZonesConfig } from "./fabZones";
+import { signageQuad } from "../geometry/signage";
 
 /** Optional sections of the newer bay configs (v2.1: square ceiling modules with a light rule, nodes, dome cameras;
  * overhead AMHS scenery). */
@@ -33,6 +34,18 @@ export type FabEnvironmentConfig = typeof envConfig & {
   overhead?: OverheadConfig;
   zones?: ZonesConfig;
 };
+interface WallDetails {
+  panel_pitch: number;
+  grille_pitch: number;
+  grille_size: [number, number];
+  grille_bottom: number;
+  door_center_z: number;
+  door_size: [number, number];
+  cabinet_size: [number, number, number];
+  cabinet_bottom: number;
+  cabinet_offset_x: number;
+}
+
 export const FAB_ENVIRONMENT_CONFIG: FabEnvironmentConfig = envConfig;
 /** Environment configs by name (instances.json `environments`): v2 = current bay, v1 = legacy V1 bay. */
 export const FAB_ENVIRONMENTS: Record<string, FabEnvironmentConfig> = { "fab-bay-v1": envConfig, "fab-bay-v2": envConfigV2 };
@@ -84,7 +97,10 @@ function tileTexture(scene: Scene, name: string, base: [number, number, number],
         if (fx > 0 && fy > 0 && fx < holes && fy < holes) {
           const dx = fx - Math.floor(fx) - 0.5;
           const dy = fy - Math.floor(fy) - 0.5;
-          if (dx * dx + dy * dy < 0.09) k = 0.42;
+          // anti-aliased hole edge and a softer contrast: hard binary holes moiré at grazing angles
+          const r = Math.sqrt(dx * dx + dy * dy);
+          const t = Math.min(1, Math.max(0, (0.34 - r) / 0.08));
+          k = 1 - t * 0.38;
         }
       }
       const i = (y * size + x) * 4;
@@ -98,7 +114,7 @@ function tileTexture(scene: Scene, name: string, base: [number, number, number],
   tex.name = name;
   tex.wrapU = Texture.WRAP_ADDRESSMODE;
   tex.wrapV = Texture.WRAP_ADDRESSMODE;
-  tex.anisotropicFilteringLevel = 8;
+  tex.anisotropicFilteringLevel = 16;
   return tex;
 }
 
@@ -135,8 +151,9 @@ export class FabEnvironment {
     const f = cfg.floor;
     const yTop = floorY + 0.004;
     // ---------------------------------------------------------------- floor (three tile zones) + aisle markings
-    const solid = this.tileMaterial("env.tile.solid", [0.62, 0.63, 0.64], false, 0.75);
-    const perf = this.tileMaterial("env.tile.perforated", [0.5, 0.52, 0.54], true, 0.7);
+    // semi-gloss raised-floor tiles: the ceiling light rows reflect softly in them, as in cleanroom footage
+    const solid = this.tileMaterial("env.tile.solid", [0.62, 0.63, 0.64], false, 0.42);
+    const perf = this.tileMaterial("env.tile.perforated", [0.5, 0.52, 0.54], true, 0.5);
     const chase = this.tileMaterial("env.tile.chase", [0.42, 0.43, 0.45], false, 0.8);
     const xa0 = cfg.aisle.x0;
     const xa1 = cfg.aisle.x1;
@@ -251,16 +268,78 @@ export class FabEnvironment {
       const b = this.add([], `${name}.base`, base, kick);
       b.parent = m;
       this.walls.push({ mesh: m, point, outward });
+      return m;
     };
     const seamsX = (x: number, z0: number, z1: number) => {
       const out: MeshData[] = [];
       for (let z = z0 + 1.2; z < z1 - 0.1; z += 1.2) out.push(box(x - 0.003, x + 0.003, wy0 + w.base_height, wy1, z - 0.004, z + 0.004, 0.001));
       return out;
     };
-    mkWall("env.wall.back", mergeMeshData([box(w.back_x, w.back_x + t, wy0, wy1, w.z0, w.z1), ...seamsX(w.back_x - 0.001, w.z0, w.z1)]), box(w.back_x - 0.01, w.back_x, wy0, wy0 + w.base_height, w.z0, w.z1), [w.back_x, 0, 0], [1, 0, 0]);
-    mkWall("env.wall.front", box(w.front_x - t, w.front_x, wy0, wy1, w.z0, w.z1), box(w.front_x, w.front_x + 0.01, wy0, wy0 + w.base_height, w.z0, w.z1), [w.front_x, 0, 0], [-1, 0, 0]);
-    mkWall("env.wall.south", box(w.front_x - t, w.back_x + t, wy0, wy1, w.z0 - t, w.z0), box(w.front_x, w.back_x, wy0, wy0 + w.base_height, w.z0, w.z0 + 0.01), [0, 0, w.z0], [0, 0, -1]);
-    mkWall("env.wall.north", box(w.front_x - t, w.back_x + t, wy0, wy1, w.z1, w.z1 + t), box(w.front_x, w.back_x, wy0, wy0 + w.base_height, w.z1 - 0.01, w.z1), [0, 0, w.z1], [0, 0, 1]);
+    const wallBack = mkWall("env.wall.back", mergeMeshData([box(w.back_x, w.back_x + t, wy0, wy1, w.z0, w.z1), ...seamsX(w.back_x - 0.001, w.z0, w.z1)]), box(w.back_x - 0.01, w.back_x, wy0, wy0 + w.base_height, w.z0, w.z1), [w.back_x, 0, 0], [1, 0, 0]);
+    const wallFront = mkWall("env.wall.front", box(w.front_x - t, w.front_x, wy0, wy1, w.z0, w.z1), box(w.front_x, w.front_x + 0.01, wy0, wy0 + w.base_height, w.z0, w.z1), [w.front_x, 0, 0], [-1, 0, 0]);
+    const wallSouth = mkWall("env.wall.south", box(w.front_x - t, w.back_x + t, wy0, wy1, w.z0 - t, w.z0), box(w.front_x, w.back_x, wy0, wy0 + w.base_height, w.z0, w.z0 + 0.01), [0, 0, w.z0], [0, 0, -1]);
+    const wallNorth = mkWall("env.wall.north", box(w.front_x - t, w.back_x + t, wy0, wy1, w.z1, w.z1 + t), box(w.front_x, w.back_x, wy0, wy0 + w.base_height, w.z1 - 0.01, w.z1), [0, 0, w.z1], [0, 0, 1]);
+    // wall furniture (hides with its wall): seams and return-air grilles on the long walls, front double door,
+    // fire-extinguisher cabinets and signage (visual only)
+    const wd = (cfg as unknown as { wall_details?: WallDetails }).wall_details;
+    if (wd) {
+      const dark = materials.get("painted_dark");
+      const metal = materials.get("stainless");
+      const glass = materials.get("quartz");
+      const red = materials.get("marking_red");
+      const signMat = materials.get("signage");
+      const attach = (wall: Mesh, name: string, md: MeshData, mat: PBRMaterial) => {
+        if (!md.indices.length) return;
+        const m = this.add([], name, md, mat);
+        m.parent = wall;
+      };
+      for (const [wall, zFace, sgn, tag] of [[wallSouth, w.z0, 1, "south"], [wallNorth, w.z1, -1, "north"]] as const) {
+        const seams: MeshData[] = [];
+        const grilles: MeshData[] = [];
+        const frames: MeshData[] = [];
+        for (let x = w.front_x + wd.panel_pitch; x < w.back_x - 0.1; x += wd.panel_pitch) seams.push(box(x - 0.004, x + 0.004, wy0 + w.base_height, wy1, zFace + sgn * 0.001 - 0.003, zFace + sgn * 0.001 + 0.003, 0.001));
+        for (let x = w.front_x + wd.grille_pitch / 2; x < w.back_x - wd.grille_size[0] / 2; x += wd.grille_pitch) {
+          const [gw, gh] = wd.grille_size;
+          const gy0 = wy0 + wd.grille_bottom;
+          frames.push(box(x - gw / 2, x + gw / 2, gy0, gy0 + gh, zFace, zFace + sgn * 0.012, 0.002));
+          for (let k = 0; k < 8; k++) {
+            const y = gy0 + 0.03 + (k * (gh - 0.06)) / 7;
+            grilles.push(box(x - gw / 2 + 0.02, x + gw / 2 - 0.02, y - 0.006, y + 0.006, zFace + sgn * 0.012, zFace + sgn * 0.022, 0.001));
+          }
+        }
+        attach(wall, `env.wall.${tag}.seams`, mergeMeshData(seams), dark);
+        attach(wall, `env.wall.${tag}.grille_frames`, mergeMeshData(frames), metal);
+        attach(wall, `env.wall.${tag}.grilles`, mergeMeshData(grilles), dark);
+        // extinguisher cabinet near the front wall with a caution label above
+        const [cw, ch, cd] = wd.cabinet_size;
+        const cx = w.front_x + wd.cabinet_offset_x;
+        const cy0 = wy0 + wd.cabinet_bottom;
+        attach(wall, `env.wall.${tag}.cabinet`, box(cx - cw / 2, cx + cw / 2, cy0, cy0 + ch, Math.min(zFace, zFace + sgn * cd), Math.max(zFace, zFace + sgn * cd), 0.006), red);
+        attach(wall, `env.wall.${tag}.cabinet_glass`, box(cx - cw / 2 + 0.05, cx + cw / 2 - 0.05, cy0 + 0.1, cy0 + ch - 0.1, zFace + sgn * cd, zFace + sgn * (cd + 0.003), 0.001), glass);
+        attach(wall, `env.wall.${tag}.sign`, signageQuad("label_caution", [cx, cy0 + ch + 0.22, zFace + sgn * 0.002], [0, sgn], 0.18), signMat);
+      }
+      // front double door with vision panels
+      const [dw, dh] = wd.door_size;
+      const dz = wd.door_center_z;
+      const xf = w.front_x;
+      const leaves: MeshData[] = [];
+      const doorFrame: MeshData[] = [box(xf, xf + 0.03, wy0, wy0 + dh + 0.06, dz - dw / 2 - 0.06, dz - dw / 2, 0.003), box(xf, xf + 0.03, wy0, wy0 + dh + 0.06, dz + dw / 2, dz + dw / 2 + 0.06, 0.003), box(xf, xf + 0.03, wy0 + dh, wy0 + dh + 0.06, dz - dw / 2 - 0.06, dz + dw / 2 + 0.06, 0.003)];
+      const windows: MeshData[] = [];
+      const handles: MeshData[] = [];
+      for (const s0 of [-1, 1]) {
+        const za = s0 < 0 ? dz - dw / 2 + 0.004 : dz + 0.004;
+        const zb = s0 < 0 ? dz - 0.004 : dz + dw / 2 - 0.004;
+        leaves.push(box(xf, xf + 0.045, wy0 + 0.01, wy0 + dh - 0.004, za, zb, 0.004));
+        windows.push(box(xf + 0.045, xf + 0.048, wy0 + dh * 0.55, wy0 + dh * 0.85, za + 0.12, zb - 0.12, 0.001));
+        handles.push(box(xf + 0.05, xf + 0.09, wy0 + 1.0, wy0 + 1.04, s0 < 0 ? zb - 0.2 : za + 0.04, s0 < 0 ? zb - 0.04 : za + 0.2, 0.006));
+      }
+      attach(wallFront, "env.wall.front.door_frame", mergeMeshData(doorFrame), metal);
+      attach(wallFront, "env.wall.front.door_leaves", mergeMeshData(leaves), materials.get("painted_housing"));
+      attach(wallFront, "env.wall.front.door_windows", mergeMeshData(windows), glass);
+      attach(wallFront, "env.wall.front.door_handles", mergeMeshData(handles), metal);
+      attach(wallFront, "env.wall.front.door_sign", signageQuad("label_caution", [xf + 0.002, wy0 + dh + 0.3, dz], [1, 0], 0.2), signMat);
+      void wallBack;
+    }
     // ---------------------------------------------------------------- rear utility chase
     const u = cfg.utilities;
     const tz0 = f.z0 + 0.3;
@@ -344,7 +423,7 @@ export class FabEnvironment {
     m.albedoColor = new Color3(1, 1, 1);
     m.metallic = 0;
     m.roughness = roughness;
-    m.environmentIntensity = 0.6;
+    m.environmentIntensity = roughness < 0.6 ? 0.85 : 0.6;
     this.textures.push(tex);
     this.ownMaterials.push(m);
     return m;
@@ -369,13 +448,28 @@ export class FabEnvironment {
   update(camera: Vector3, s: EnvironmentSettings, target: Vector3 | null = null): void {
     this.root.setEnabled(s.visible);
     if (!s.visible) return;
-    this.overhead?.update(camera, target, s.ceiling);
     const ceilingOn = s.ceiling && camera.y < this.ceilingY - 0.05;
     for (const m of this.ceiling) m.setEnabled(ceilingOn);
+    // dollhouse view: a wall seen from outside is hidden, and with the front (aisle) wall the lockers, columns and
+    // the wall-side FOUP buffer that stand against it (their blank backs would face the camera)
+    let frontHiddenX: number | null = null;
     for (const wl of this.walls) {
       const outside = (camera.x - wl.point[0]) * wl.outward[0] + (camera.z - wl.point[2]) * wl.outward[2] > -0.05;
       wl.mesh.setEnabled(s.walls && !outside);
+      if (wl.mesh.name === "env.wall.front") {
+        this.zones?.setWallSideVisible(s.walls && !outside);
+        if (outside || !s.walls) frontHiddenX = wl.point[0];
+      }
     }
+    this.overhead?.update(camera, target, s.ceiling, frontHiddenX === null ? null : frontHiddenX + 0.9);
+  }
+
+  /**
+   * Bake-time only (qa/bake-env.mjs): LED panels are far brighter than the walls they light, which the display
+   * tone mapping hides. Raising their emission while the cube probe renders gives metals real ceiling highlights.
+   */
+  setLightBoost(k: number): void {
+    for (const m of this.ownMaterials) if (m.name === "env.light") (m as PBRMaterial).emissiveIntensity = 0.9 * k;
   }
 
   stats(): { meshes: number; triangles: number } {

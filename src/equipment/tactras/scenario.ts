@@ -50,6 +50,7 @@ export const TACTRAS_PROCESS_SEGMENT: ProcessSegment = {
 export const TACTRAS_HANDLING_SCENARIO = makeStationHandlingScenario({
   id: "tactras-etch-cycle-v1",
   title: "Tactras (representative): FOUP to PM-01, oxide etch, and back",
+  shortTitle: "Tactras · oxide etch cycle",
   titleKo: "Tactras 산화막 식각: FOUP → PM-01 → FOUP",
   templateId: TACTRAS_TEMPLATE_ID,
   plan: TACTRAS_STATION_PLAN,

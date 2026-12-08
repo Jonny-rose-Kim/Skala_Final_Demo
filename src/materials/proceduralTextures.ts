@@ -114,12 +114,13 @@ export function createProceduralTextures(scene: Scene): ProceduralTextureSet {
     90,
     "ceramicNormal",
   );
-  // Metallic-roughness workflow texture: R = ambient occlusion (1), G = roughness factor (0.72..1), B = metalness factor (1).
+  // Metallic-roughness workflow texture: R = ambient occlusion (1), G = roughness factor (0.82..1), B = metalness factor (1).
   const rough = new Uint8Array(size * size * 4);
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      const v = fbm(x * 0.03, y * 0.6, 131, 3) * 0.7 + fbm(x * 0.2, y * 0.2, 151, 2) * 0.3;
-      const g = Math.round(Math.min(1, Math.max(0, 0.72 + v * 0.28)) * 255);
+      // mild grain, only slightly elongated: strong long streaks alias into bands that read as stretched UVs
+      const v = fbm(x * 0.05, y * 0.22, 131, 3) * 0.55 + fbm(x * 0.2, y * 0.2, 151, 2) * 0.45;
+      const g = Math.round(Math.min(1, Math.max(0, 0.82 + v * 0.18)) * 255);
       const i = (y * size + x) * 4;
       rough[i] = 255;
       rough[i + 1] = g;

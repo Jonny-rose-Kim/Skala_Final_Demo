@@ -11,7 +11,7 @@
     "textures": 4,
     "accessors": 100,
     "triangles": 4772,
-    "bytes": 703472
+    "bytes": 704672
   },
   "after": {
     "nodes": 22,
@@ -20,7 +20,7 @@
     "textures": 4,
     "accessors": 105,
     "triangles": 4772,
-    "bytes": 702304
+    "bytes": 703500
   },
   "semanticNodesUnchanged": true
 }

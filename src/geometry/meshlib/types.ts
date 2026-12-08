@@ -4,6 +4,8 @@ export interface MeshData {
   normals: number[];
   uvs: number[];
   indices: number[];
+  /** Optional second UV set (baked ambient-occlusion atlas of the GLB exteriors). */
+  uvs2?: number[];
 }
 
 export type Vec2 = [number, number];
@@ -74,6 +76,12 @@ export function appendMeshData(target: MeshData, src: MeshData): MeshData {
   for (let i = 0; i < src.positions.length; i++) target.positions.push(src.positions[i]);
   for (let i = 0; i < src.normals.length; i++) target.normals.push(src.normals[i]);
   for (let i = 0; i < src.uvs.length; i++) target.uvs.push(src.uvs[i]);
+  // second UV set: kept only while every merged piece has one (otherwise padded with zeros)
+  if (src.uvs2 || target.uvs2) {
+    target.uvs2 ??= new Array(base * 2).fill(0);
+    const add = src.uvs2 ?? new Array(vertexCount(src) * 2).fill(0);
+    for (let i = 0; i < add.length; i++) target.uvs2.push(add[i]);
+  }
   for (let i = 0; i < src.indices.length; i++) target.indices.push(src.indices[i] + base);
   return target;
 }

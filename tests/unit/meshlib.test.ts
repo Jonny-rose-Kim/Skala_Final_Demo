@@ -153,3 +153,20 @@ describe("primitives", () => {
     expectValidMesh(tubeAlongPath([[0, 0, 0], [0, 0.3, 0], [0.4, 0.3, 0], [0.4, -0.2, 0]], 0.02, { segments: 12, cornerRadius: 0.05 }), "tube");
   });
 });
+
+describe("chamferedBox UVs", () => {
+  it("project every face along its dominant normal axis in metres (no collapsed v on top and bottom faces)", () => {
+    const md = chamferedBox([2, 0.5, 1], 0.01, [0, 0, 0]);
+    const vs: number[] = [];
+    const us: number[] = [];
+    for (let i = 0; i < md.normals.length / 3; i++) {
+      if (md.normals[i * 3 + 1] > 0.99) {
+        us.push(md.uvs[i * 2]);
+        vs.push(md.uvs[i * 2 + 1]);
+      }
+    }
+    expect(vs.length).toBeGreaterThan(0);
+    expect(Math.max(...us) - Math.min(...us)).toBeCloseTo(1.98, 2);
+    expect(Math.max(...vs) - Math.min(...vs)).toBeCloseTo(0.98, 2);
+  });
+});

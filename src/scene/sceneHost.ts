@@ -27,6 +27,7 @@ import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial";
 import type { DepthRenderer } from "@babylonjs/core/Rendering/depthRenderer";
 import { GlbLibrary } from "./glbParts";
+import { ContactShadows } from "./contactShadows";
 import { diagnosisFor, type AgentEvent, type DiagnosisHighlight } from "../domain/agentContract";
 import { WaferSurfaceLibrary } from "../materials/waferSurface";
 import type { PartGeometry } from "../geometry/chamberParts";
@@ -55,6 +56,9 @@ import { EquipmentInstance, type InstanceMeshMetadata } from "./equipmentInstanc
 import { createEffects } from "./effectsRegistry";
 import { createCanvas, readForceWebGL2, tryCreateWebGL2, tryCreateWebGPU, type CreatedEngine } from "./engineFactory";
 import { LightingRig } from "./lighting";
+import { SignalLamps } from "./signalLamps";
+import { bakeBayEnvironment, BAY_ENV_HEIGHT } from "./bayEnvBake";
+import { signalPatternFor } from "../presentation/signalStatus";
 import { MeasurementOverlay } from "./measurementOverlay";
 import { FAB_ENVIRONMENTS, FabEnvironment, facilityDropFor, type FacilityDrop } from "./fabEnvironment";
 import type { DecorVehicleSource } from "./fabOverhead";
@@ -94,6 +98,8 @@ interface World {
   lodCenters: Map<string, Vector3>;
   /** Visual-only bay surroundings (floor tiles, ceiling, walls, utility chase). */
   environment: FabEnvironment;
+  /** Signal-tower lenses lit from the scripted preview (illustrative). */
+  signals: SignalLamps;
 }
 
 /** True when a sphere touches the segment a-b. */
@@ -152,6 +158,7 @@ export class SceneHost {
   private logs: string[] = [];
   private disposed = false;
   private glbLibrary: GlbLibrary | null = null;
+  private contactShadows: ContactShadows | null = null;
   private waferSurfaces: WaferSurfaceLibrary | null = null;
   /** Templates whose required GLB failed to load (their scenarios stay blocked). */
   private readonly glbFailed = new Set<string>();
@@ -414,13 +421,15 @@ export class SceneHost {
     // Ground plane for grounding shadows (fab floor)
     const floorY = floorTopY(this.layout.cfg);
     const ground = new Mesh("ground", scene);
-    applyMeshData(ground, revolveProfile(rectProfile(0, Math.max(4.5, bayRadius * 2.2), floorY - 0.01, floorY), { segments: 96 }));
+    // the neighbouring floor reaches the backdrop sphere, so no disc edge (a "dome" on a grey void) shows in the overview
+    applyMeshData(ground, revolveProfile(rectProfile(0, Math.max(18, bayRadius * 6) * 0.97, floorY - 0.01, floorY), { segments: 96 }));
     ground.position.set(bayCenter.x, 0, bayCenter.z);
     const groundMat = new PBRMaterial("mat.ground", scene);
-    groundMat.albedoColor = new Color3(0.12, 0.125, 0.14);
+    // outside the bay walls: the neighbouring fab floor (light grey), so the overview never shows a dark void
+    groundMat.albedoColor = new Color3(0.46, 0.47, 0.49);
     groundMat.metallic = 0;
-    groundMat.roughness = 0.9;
-    groundMat.environmentIntensity = 0.5;
+    groundMat.roughness = 0.75;
+    groundMat.environmentIntensity = 0.7;
     ground.material = groundMat;
     ground.receiveShadows = true;
     ground.isPickable = false;
@@ -432,7 +441,9 @@ export class SceneHost {
       for (const id of inst.bundle.plasmaLitAssets ?? []) for (const m of inst.meshesByAsset.get(id) ?? []) litMeshes.push(m);
     }
     lighting.setPlasmaLitMeshes(litMeshes);
-    lighting.key.shadowMaxZ = Math.max(6, bayRadius * 4);
+    const signals = new SignalLamps(scene, instances.values());
+    // cascaded shadows split the camera frustum; the light range only has to cover the bay
+    lighting.key.shadowMaxZ = Math.max(20, bayRadius * 4);
 
     // Opaque depth for the plasma ray march
     const depth = scene.enableDepthRenderer(camera, false, true, Constants.TEXTURE_NEAREST_SAMPLINGMODE, true);
@@ -457,6 +468,8 @@ export class SceneHost {
     backdrop.receiveShadows = false;
     backdrop.infiniteDistance = false;
     backdrop.metadata = { isGround: true };
+    // no scene fog: on WebGPU the extra fog varying pushes the richest PBR variant (CSM + clear coat + AO UV2 +
+    // emissive) past the 16 fragment-input limit; the light neighbouring floor and backdrop give the depth cue instead
 
     const pipeline = new RenderPipeline(scene, camera, true);
     const highlight = new HighlightLayer("hl", scene, { blurHorizontalSize: 0.9, blurVerticalSize: 0.9, mainTextureRatio: 0.75 });
@@ -498,8 +511,16 @@ export class SceneHost {
       const fi = inst.bundle.facilityInterface?.(inst.bundle.layout);
       if (fi && !inst.def.mobile) drops.push(facilityDropFor(inst.def.instanceId, inst.def.position, inst.def.rotationYDeg, fi));
     }
+    // soft contact shading on the floor under every fixed tool (transport and carriers excluded)
+    this.contactShadows = new ContactShadows(
+      scene,
+      Array.from(instances.values())
+        .filter((i) => !i.def.mobile && i.bundle.template.family !== "OHT" && i.bundle.template.family !== "CARRIER")
+        .map((i) => ({ id: i.def.instanceId, meshes: i.allMeshes })),
+      floorY,
+    );
     const environment = new FabEnvironment(scene, materials, floorY, drops, FAB_ENVIRONMENTS[environmentFor(this.options.fixture ?? undefined)] ?? FAB_ENVIRONMENTS["fab-bay-v2"], this.decorVehicleSource(instances, glbParts));
-    this.world = { created, scene, camera, env, textures, materials, lighting, instances, stations, depth, pipeline, highlight, picking, labels, markers, ground, backdrop, resizeObserver, bayCenter, bayRadius, instrumentation, lodCenters, environment };
+    this.world = { created, scene, camera, env, textures, materials, lighting, instances, stations, depth, pipeline, highlight, picking, labels, markers, ground, backdrop, resizeObserver, bayCenter, bayRadius, instrumentation, lodCenters, environment, signals };
 
     // Report loaded instances and pick a valid active instance / scenario
     const info: LoadedInstanceInfo[] = Array.from(instances.values()).map((i) => ({
@@ -575,6 +596,9 @@ export class SceneHost {
     w.env.dispose();
     w.ground.dispose(false, true);
     w.environment.dispose();
+    this.contactShadows?.dispose();
+    this.contactShadows = null;
+    w.signals.dispose();
     w.backdrop.dispose(false, true);
     w.scene.dispose();
   }
@@ -812,6 +836,23 @@ export class SceneHost {
               return b ? new Vector3(b.center.x, b.max.y + 0.05, b.center.z) : null;
             },
             ownMeshes: () => new Set<AbstractMesh>(inst.allMeshes),
+            status: s.overlays.opsHud
+              ? () => {
+                  const id = inst.def.instanceId;
+                  const p = this.lastPreview;
+                  const sig = signalPatternFor(id, p);
+                  return {
+                    phase: p?.instances[id]?.phaseLabelKo || "대기",
+                    lamps: [
+                      { color: "#e5484d", on: sig.red },
+                      { color: "#f5a524", on: sig.amber },
+                      { color: "#30a46c", on: sig.green },
+                      { color: "#3e63dd", on: sig.blue },
+                    ],
+                    note: "· 시연 스크립트 · 실측 미연결",
+                  };
+                }
+              : undefined,
           })),
       );
       return;
@@ -1057,6 +1098,7 @@ export class SceneHost {
         w.lighting.updatePlasmaLight(cw, intensity * s.visual.glowIntensity, presetColor.core, lightOn);
       }
     }
+    w.signals.update(preview);
     if (!w.instances.get(s.activeInstanceId)?.plasma || s.overview) w.lighting.updatePlasmaLight(Vector3.Zero(), 0, presetColor.core, false);
   }
 
@@ -1317,6 +1359,24 @@ export class SceneHost {
       },
       renderOnce: () => {
         this.renderFrame();
+      },
+      /** Offline asset step (qa/bake-env.mjs): base64 .env of the static bay seen from eye height at the bay centre. */
+      bakeBayEnv: async (size = 256) => {
+        const w = this.world;
+        if (!w) throw new Error("scene not ready");
+        const mobile = new Set<AbstractMesh>();
+        for (const inst of w.instances.values()) if (inst.def.mobile) for (const m of inst.allMeshes) mobile.add(m);
+        const meshes = w.scene.meshes.filter((m) => {
+          const md = m.metadata as { isPlasma?: boolean; isOverlay?: boolean; isMarker?: boolean } | null;
+          return m.isEnabled() && m.isVisible && !mobile.has(m) && !md?.isPlasma && !md?.isOverlay && !md?.isMarker && (m.material?.alpha ?? 1) >= 1;
+        });
+        const c = new Vector3(w.bayCenter.x, floorTopY(this.layout.cfg) + BAY_ENV_HEIGHT, w.bayCenter.z);
+        w.environment.setLightBoost(7);
+        try {
+          return await bakeBayEnvironment(w.scene, c, meshes, size, (m) => console.log(`[bake] ${m}`));
+        } finally {
+          w.environment.setLightBoost(1);
+        }
       },
       logs: () => this.getLogs(),
       store: usePresentationStore,

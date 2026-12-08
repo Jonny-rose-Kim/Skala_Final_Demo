@@ -204,6 +204,7 @@ export function currentRoutePreview(t: number, seed: number, animT: number, ctx:
 export const CURRENT_ROUTE_SCENARIO: ScenarioDefinition = {
   id: CURRENT_ROUTE_SCENARIO_DEF.id,
   title: CURRENT_ROUTE_SCENARIO_DEF.title,
+  shortTitle: "Route · Producer → Tactras → CELLESTA",
   titleKo: "증착 → 외부 노광 → 식각 → 외부 strip → 세정 (route v1)",
   kind: "linked",
   scenario: CURRENT_ROUTE_SCENARIO_DEF,

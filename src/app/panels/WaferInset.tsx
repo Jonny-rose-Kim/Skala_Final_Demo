@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { ReactElement } from "react";
 import { usePresentationStore } from "../../presentation/store";
 import type { IllustrativeFilmState, WaferWetState } from "../../presentation/preview";
@@ -63,19 +64,23 @@ function Section({ film, wet }: { film: IllustrativeFilmState; wet: WaferWetStat
 export function WaferInset() {
   const preview = usePresentationStore((s) => s.preview);
   const show = usePresentationStore((s) => s.overlays.waferSection);
+  // compact by default so the card does not cover equipment; the section and trace details open on demand
+  const [open, setOpen] = useState(false);
   const wafer = preview ? Object.values(preview.wafers)[0] : undefined;
   if (!show || !wafer || !preview?.trace) return null;
   const f = wafer.film;
   const t = preview.trace;
   const wet = wafer.wetState ?? "dry";
   return (
-    <div className="pointer-events-auto w-80 rounded-lg border border-line bg-canvas/95 p-3 text-meta shadow-sm" data-testid="wafer-inset">
-      <div className="mb-1 flex items-baseline justify-between gap-2">
-        <span className="font-semibold text-ink">{wafer.waferId} 개념 단면</span>
-        <span className="text-ink-muted">비례 과장, 설명용</span>
-      </div>
-      <Section film={f} wet={wet} />
-      <div className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-ink-muted">
+    <div className={`pointer-events-auto rounded-lg border border-line bg-canvas/95 text-meta shadow-sm ${open ? "w-80 p-3" : "w-64 px-3 py-2"}`} data-testid="wafer-inset">
+      <button type="button" className="flex w-full items-baseline justify-between gap-2 text-left" onClick={() => setOpen(!open)} aria-expanded={open} data-testid="wafer-inset-toggle">
+        <span className="font-semibold text-ink">
+          {open ? "▾" : "▸"} {wafer.waferId} 개념 단면
+        </span>
+        <span className="text-ink-muted">{open ? "비례 과장, 설명용" : STATUS_KO[f.status] ?? f.status}</span>
+      </button>
+      {open && <div className="mt-1"><Section film={f} wet={wet} /></div>}
+      <div className={`mt-2 grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-ink-muted ${open ? "grid" : "hidden"}`}>
         <span>상태</span>
         <span className="text-ink" data-testid="wafer-status">
           {STATUS_KO[f.status] ?? f.status}, {WET_KO[wet]}

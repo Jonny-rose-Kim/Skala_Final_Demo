@@ -1,6 +1,6 @@
 {
   "$schema_id": "pecvd-twin.oht-geometry-config/1",
-  "geometry_revision": "clw08v2-oht-1.1.0",
+  "geometry_revision": "clw08v2-oht-1.2.0",
   "template_id": "clw08v2_oht",
   "title": "Cleanway CLW-08v2 based overhead hoist transport vehicle on the bay rail (representative mechanism)",
   "source": {
@@ -20,7 +20,7 @@
   "rail": {
     "z0": -9.0,
     "z1": 7.2,
-    "bottom_y": 2.9,
+    "bottom_y": 3.3,
     "height": 0.12,
     "width": 0.1,
     "flange_width": 0.16,
@@ -59,7 +59,7 @@
     "park_position_z": -8.0
   },
   "hoist": {
-    "stroke": 1.5,
+    "stroke": 1.8,
     "belt_count": 4,
     "belt_offsets": [
       [

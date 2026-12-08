@@ -42,6 +42,10 @@ for name in selected:
     root = lib.empty(f"{template_id}__root")
     for o in objs:
         o.parent = root
+    # baked AO for the static tool exteriors (the OHT body moves along the rail and is not baked)
+    if name != "clw" and os.environ.get("NO_AO") != "1":
+        n = lib.bake_ao(objs, os.path.join(REPO, "assets", "source", "textures", "ao", f"{template_id}_ao.png"), size=int(os.environ.get("AO_SIZE", "2048")), samples=int(os.environ.get("AO_SAMPLES", "128")))
+        print(f"[build_equipment] {template_id}: AO baked on {n} nodes")
     for d in ("blender", "glb-raw"):
         os.makedirs(os.path.join(REPO, "assets", "source", d), exist_ok=True)
     blend = os.path.join(REPO, "assets", "source", "blender", f"{template_id}.blend")

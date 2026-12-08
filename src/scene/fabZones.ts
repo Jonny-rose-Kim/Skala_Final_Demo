@@ -42,6 +42,7 @@ const Z = {
 
 export class FabZones {
   private readonly meshes: Mesh[] = [];
+  private readonly wallSide: Mesh[] = [];
   private readonly materials: PBRMaterial[] = [];
   private readonly textures: DynamicTexture[] = [];
   private triangles = 0;
@@ -128,11 +129,12 @@ export class FabZones {
       fm.z.forEach((z, i) => {
         const u0 = i / n;
         const u1 = (i + 1) / n;
-        // readable from the south end of the aisle: the number's top points to +z
+        // readable by a viewer at the front (door) side looking along +x: the number's top points to +x and its
+        // left edge to +z (the viewer's left); v = 1 is the canvas top of the DynamicTexture
         const a = pushVertex(md, [fm.x + s2, y, z - s2], [0, 1, 0], [u1, 1]);
-        const bb = pushVertex(md, [fm.x - s2, y, z - s2], [0, 1, 0], [u0, 1]);
+        const bb = pushVertex(md, [fm.x - s2, y, z - s2], [0, 1, 0], [u1, 0]);
         const c = pushVertex(md, [fm.x - s2, y, z + s2], [0, 1, 0], [u0, 0]);
-        const d = pushVertex(md, [fm.x + s2, y, z + s2], [0, 1, 0], [u1, 0]);
+        const d = pushVertex(md, [fm.x + s2, y, z + s2], [0, 1, 0], [u0, 1]);
         pushTriangleFacing(md, a, bb, c, [0, 1, 0]);
         pushTriangleFacing(md, a, c, d, [0, 1, 0]);
       });
@@ -162,7 +164,14 @@ export class FabZones {
     m.setVerticesData(VertexBuffer.ColorKind, b.colors, false, 4);
     m.material = mat;
     this.register(m);
+    // lockers and building columns stand against the aisle-side (front) wall and hide with it
+    this.wallSide.push(m);
     return m;
+  }
+
+  /** Lockers and columns along the front wall: hidden together with that wall (dollhouse view from outside). */
+  setWallSideVisible(visible: boolean): void {
+    for (const m of this.wallSide) if (m.isEnabled() !== visible) m.setEnabled(visible);
   }
 
   private register(m: Mesh): void {

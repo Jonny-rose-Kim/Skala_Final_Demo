@@ -134,6 +134,8 @@ export interface OverlaySettings {
   railFrames: boolean;
   /** Current route: concept cross-section of the demonstration wafer (UI inset). */
   waferSection: boolean;
+  /** Remote-operations viewport frame (camera tag, presentation timecode) and status tags on the bay overview labels. */
+  opsHud: boolean;
 }
 
 export type OverlayKey = keyof OverlaySettings;
@@ -249,6 +251,7 @@ export const DEFAULT_OVERLAYS: OverlaySettings = {
   markers: false,
   railFrames: false,
   waferSection: true,
+  opsHud: true,
 };
 
 export const DEFAULT_SCENARIO_ID = "route-dep-etch-clean-v1";
@@ -328,7 +331,7 @@ export const usePresentationStore = create<PresentationState>((set) => ({
   requestFocusInstance: () => set((s) => ({ requests: { ...s.requests, focusInstance: s.requests.focusInstance + 1 } })),
   requestFocusCarrier: () => set((s) => ({ requests: { ...s.requests, focusCarrier: s.requests.focusCarrier + 1 } })),
   setActiveInstance: (id) => set((s) => (s.activeInstanceId === id ? s : { activeInstanceId: id, selectedAssetId: null, selectedMeasurement: null, hiddenAssets: [], isolatedAssetId: null })),
-  setOverview: (v) => set((s) => ({ overview: v, cameraPresetId: v ? "bay-overview" : s.cameraPresetId, requests: v ? { ...s.requests, cameraPreset: s.requests.cameraPreset + 1 } : s.requests })),
+  setOverview: (v) => set((s) => ({ overview: v, cameraPresetId: v ? "bay-overview" : s.cameraPresetId === "bay-overview" ? null : s.cameraPresetId, requests: v ? { ...s.requests, cameraPreset: s.requests.cameraPreset + 1 } : s.requests })),
   setScenario: (id) => set({ scenarioId: id }),
   setFollowPhase: (v) => set({ followPhase: v }),
 }));

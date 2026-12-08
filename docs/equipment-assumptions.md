@@ -82,9 +82,9 @@ Front end는 새로 만들었다. 이전에는 wafer가 FOUP slot에서 load cup
 **Producer SE 기반 (`config/geometry/producer-se-twin-v1.json`):**
 - Cell A는 기존 CCP chamber geometry v1.3.0을 재사용한다.
 - Transfer chamber는 0.90 m이고 linear blade shuttle로 지난다.
-- Cell B는 +Z로 1.05 m 떨어진 정적 copy다.
+- Cell B는 +Z로 0.72 m 떨어진 거울 대칭 정적 copy다(2026-12-07, 아래 참고).
 - MOD-02와 MOD-03은 외형만 있다.
-- RPS(remote chamber clean)는 이 configuration에 없다.
+- RPS(remote chamber clean)는 2026-12-07부터 cell pair 공유로 있다.
 
 **Tactras 기반 (`tactras-oxide-rie-v1.json`):**
 - 상부 전극은 접지이고 gap은 75 mm다.
@@ -98,9 +98,53 @@ Front end는 새로 만들었다. 이전에는 wafer가 FOUP slot에서 load cup
 - 4 port 중 두 번째가 active다.
 - Pass station은 EFEM 뒷벽에 걸쳐 있다.
 - Transfer robot의 end effector는 0.45 m로, wrist가 PM-01 밖에 남는다.
-- Cup은 안쪽과 바깥쪽 회수 channel이 있고, guard는 3단(transfer / chemical / rinse·dry)이다.
+- Cup은 안쪽과 바깥쪽 회수 channel이 있다. 2026-12-07부터 guide cup 3단이 한 lift로 transfer / chemical / rinse·dry 높이를 오간다.
 - Chuck는 support pin 6개와 edge pin으로 받친다.
 - Swing arm에 nozzle 3개(약액 / UPW / IPA)가 있고, park 위치는 cup 밖이다.
+
+**2026-12-07 사실성 개선 (template 1.1.0, 근거는 각 config의 `note`와 `docs/status.md`):**
+- **Producer (`producer-se-ccp-cell-1.1.0`):**
+  - Cell A와 B가 정사각 twin 몸체 하나를 공유한다. 두 bore 사이 공유 벽은 최소 130 mm이고, cell 간격은 0.72 m다(이전 1.05 m 정적 copy를 대체).
+  - Cell B는 중간면 기준 거울 대칭이다. 포트도 대칭이라 두 cell의 배기 포트가 공유 벽을 향한다.
+  - 배기는 공통 채널 → throttle valve → isolation valve → pump 하나다(US5855681). Viewport는 바깥 면(270°), pressure tap은 뒷면(0°)으로 옮겼다.
+  - 공정 gas는 T로 나뉜다. 원격 플라즈마 세정원 하나와 중앙 feed block을 두 cell이 같이 쓴다(US10428426).
+  - Gas panel은 cell 뒤쪽(+X)으로 옮겼다.
+  - 바뀌지 않은 것: transfer chamber는 cell A 앞에만 있다. Cell B의 slit 포트는 transfer chamber와 이어지지 않는다(대표 설계 한계).
+- **Tactras (`tactras-oxide-rie-1.1.0`):**
+  - 배기는 측면 포트 → pendulum형 APC valve → elbow → turbo pump(controller 포함) → backing valve → subfab foreline이다. APC 형식과 pump 크기는 가정이다.
+  - He와 냉각수 line은 -Z 쪽으로 내려간다.
+  - PM 뒤쪽에 전장 rack(TMP controller, ESC HV, 온도 controller, DC 전원)을 두었다. 상부 전극 DC 급전 cable도 추가했다(US7951262). 전압과 setpoint 값은 없다.
+  - 상부 냉각 plate 단면에 냉각수 channel 3개가 보인다.
+- **CELLESTA (`cellesta-i-md-clean-1.1.0`):**
+  - 단일 guard 대신 한 lift로 움직이는 3단 guide cup을 두었다(US8881751). Partition은 186 mm로 옮겼고, 바깥 drain은 바깥 channel 안에 있다.
+  - 밀폐 chamber 벽(shutter 개구 포함)과 cup 높이의 deck, 천장 FFU와 grille, 저습 N2 ring(US9881784)을 추가했다.
+  - 속이 빈 spindle을 지나는 뒷면 nozzle을 추가했다(US10276425).
+  - Manifold와 filter는 deck 아래로 내렸다.
+- **공통:**
+  - 신호탑은 4단(적·황·녹·청)이다.
+  - 경고 라벨, LOTO, EMO, 배관 tag, 명판은 일반 fab 표지이고 domain id만 쓴다. 제조사 로고는 넣지 않았다.
+
+**2026-12-08 (3차) 배치와 마감 보정 (시각 검토 블로커 대응):**
+- **OHT rail 높이 (`clw08v2-oht-1.2.0`):**
+  - Rail 아래면을 2.9 m에서 3.3 m로 올렸다. 차체 아래면이 2.84 m가 되어 EFEM 상단(Producer 2.18 m, Tactras 2.28 m)보다 0.56 m 이상 높다.
+  - 이전 높이에서는 눈높이 시점에서 차체가 장비 정면과 명판을 가렸다.
+  - Hoist stroke는 1.8 m다. 세 load port 모두 hoist 연장이 1.481 m로 stroke 안에 든다(`validate:config` bay reach).
+  - 실제 fab의 rail 높이는 건물마다 다르다. 이 값은 가정이다.
+- **Load port module:**
+  - 반송 대상 port(procedural)와 idle port(GLB)의 정면을 같게 맞췄다: 20 mm 돌출 frame, 연회색 deck, graphite 기둥, 상태 lamp.
+  - 대상 port frame의 창은 FOUP 외곽보다 크다. 그래서 dock된 FOUP는 창 안에 앉는다. Frame 앞면은 undock 위치 FOUP 문 면보다 10 mm 뒤에 있어서 hoist로 내려오는 FOUP와 겹치지 않는다.
+  - 이전에는 대상 port가 EFEM 면과 같은 높이의 판뿐이었다. 그래서 FOUP가 두 idle port 사이의 선반에 놓인 것처럼 보였다.
+- **배관 끝 처리:**
+  - Transfer chamber pump line은 바닥을 관통해 subfab으로 내려간다. Collar와 중간 flange가 있다.
+  - CELLESTA drain 2개는 cup 아래 union 뒤에서 굵은 drain 관(반경 = port 반경 + 5 mm)으로 바뀌고, 바닥을 관통해 subfab drain header(그리지 않음)로 간다. Channel port 반경 4 mm는 그대로라서 channel 검증과 맞는다.
+  - Duct hanger는 deck 아래 고정판과 너트로 끝난다.
+  - Tactras 공정 gas line은 gas box 앞면의 bulkhead fitting에서 나와 lid gas inlet의 face-seal fitting으로 들어간다. 이전 경로는 box 안을 지나 앞면에서 fitting 없이 나왔다.
+  - Slit valve actuator(station과 chamber 공통)는 실린더 head flange와 막힌 end cap, air fitting으로 끝난다. 노출된 piston rod 끝은 없다.
+  - RF coax는 발생기 위에서 느슨한 S자로 휘었다가 match로 올라간다.
+- **CELLESTA cup 배기:** 수평 run을 cup 바닥 아래 0.28 m에서 0.34 m로 내렸다. Duct가 spindle 아래 rotary union보다 낮게 지나가서, 아래에서 본 시점에서 union 끝이 duct를 뚫는 것처럼 보이지 않는다.
+- **Gas panel 출구:** Producer와 chamber형 도구의 공정 gas line은 gas panel 윗면의 bulkhead fitting에서 나온다.
+- **Producer RPS:** 측면에 겹쳐 그려 얇은 판처럼 보이던 fin 7장을 지웠다.
+- **CELLESTA 대비:** Cup 벽과 chuck은 흰 수지, guide는 회색 수지, chamber 벽과 deck은 짙은 도장이다. 재질 선택은 대비를 위한 가정이다.
 
 **CLW-08v2 기반 (`clw08v2-oht-v1.json`):**
 - 기존 OHT 기구를 쓰고, rail은 z -7.0에서 5.8 m까지다.

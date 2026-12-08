@@ -342,7 +342,13 @@ export class FabOverhead {
           const z0 = za + i * p;
           const zc = z0 + p / 2;
           const b = batch(`buffer.${bf.id}`, zc);
-          b.add(boxMd(bf.x - d2, bf.x + d2, yb, yb + 0.02, z0 + 0.01, z0 + p - 0.01), C.shelf);
+          // open shelf floor (perimeter frame + kinematic-pin slats), not a solid plate: seen from below it reads
+          // as a rack with the carrier bottoms visible, not as a flat slab
+          b.add(boxMd(bf.x - d2, bf.x + d2, yb, yb + 0.02, z0 + 0.01, z0 + 0.04), C.shelf);
+          b.add(boxMd(bf.x - d2, bf.x + d2, yb, yb + 0.02, z0 + p - 0.04, z0 + p - 0.01), C.shelf);
+          b.add(boxMd(bf.x - d2, bf.x - d2 + 0.035, yb, yb + 0.02, z0 + 0.04, z0 + p - 0.04), C.shelf);
+          b.add(boxMd(bf.x + d2 - 0.035, bf.x + d2, yb, yb + 0.02, z0 + 0.04, z0 + p - 0.04), C.shelf);
+          for (const sx of [-0.09, 0.09]) b.add(boxMd(bf.x + sx - 0.02, bf.x + sx + 0.02, yb + 0.002, yb + 0.018, z0 + 0.04, z0 + p - 0.04), C.railDark);
           b.add(boxMd(bf.x - d2, bf.x + d2, yb, topY, z0, z0 + 0.006, 0.001), C.shelf);
           b.add(boxMd(bf.x - front * d2 - 0.006, bf.x - front * d2, yb, topY, z0, z0 + p), C.shelf);
           // front plate with handling slot, label and connector block (as on the documentary shelves)
@@ -427,12 +433,17 @@ export class FabOverhead {
     return m;
   }
 
-  /** Hidden from above the ceiling; a chunk between the camera and its target is hidden so views stay open. */
-  update(camera: Vector3, target: Vector3 | null, visible: boolean): void {
+  /**
+   * Hidden from above the ceiling; a chunk between the camera and its target is hidden so views stay open, and so is
+   * every chunk lying entirely within `hideBelowX` (the wall-side buffers once the front wall is hidden).
+   */
+  update(camera: Vector3, target: Vector3 | null, visible: boolean, hideBelowX: number | null = null): void {
     const on = visible && camera.y < this.ceilingY - 0.05;
     for (const c of this.chunks) {
       const occluding = on && !!target && segmentHitsBox(camera, target, [c.min[0] - 0.05, c.min[1] - 0.05, c.min[2] - 0.05], [c.max[0] + 0.05, c.max[1] + 0.05, c.max[2] + 0.05]);
-      for (const m of c.meshes) m.setEnabled(on && !occluding);
+      const wallSide = hideBelowX !== null && c.max[0] < hideBelowX;
+      const en = on && !occluding && !wallSide;
+      for (const m of c.meshes) if (m.isEnabled(false) !== en) m.setEnabled(en);
     }
   }
 

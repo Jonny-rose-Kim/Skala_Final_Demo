@@ -5,22 +5,22 @@
     "weld"
   ],
   "before": {
-    "nodes": 71,
-    "meshes": 70,
-    "materials": 10,
-    "textures": 2,
-    "accessors": 338,
-    "triangles": 47104,
-    "bytes": 4226916
+    "nodes": 98,
+    "meshes": 97,
+    "materials": 14,
+    "textures": 4,
+    "accessors": 552,
+    "triangles": 58948,
+    "bytes": 7869156
   },
   "after": {
-    "nodes": 71,
-    "meshes": 70,
-    "materials": 10,
-    "textures": 2,
-    "accessors": 350,
-    "triangles": 47104,
-    "bytes": 4234084
+    "nodes": 98,
+    "meshes": 97,
+    "materials": 14,
+    "textures": 4,
+    "accessors": 568,
+    "triangles": 58948,
+    "bytes": 7869148
   },
   "semanticNodesUnchanged": true
 }

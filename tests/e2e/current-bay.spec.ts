@@ -41,7 +41,9 @@ test.describe("Current bay: Producer SE / Tactras / CELLESTA-i MD / CLW-08v2", (
     const snap: Record<number, unknown> = {};
     for (const t of times) {
       await page.evaluate((tt) => window.__pecvdTwin!.freezeTime(tt), t);
-      await page.waitForTimeout(120);
+      // wait for the frame that evaluated this time (a fixed sleep races heavier frames)
+      await page.waitForFunction((tt) => Math.abs((window.__pecvdTwin!.preview()?.t ?? -1) - tt) < 1e-6, t);
+      await page.waitForTimeout(60);
       expect((await visibleWaferMeshes(page)).length, `t=${t}`).toBe(1);
       const p = await page.evaluate(() => window.__pecvdTwin!.preview());
       const w = p.wafers["W-01"];
@@ -52,7 +54,7 @@ test.describe("Current bay: Producer SE / Tactras / CELLESTA-i MD / CLW-08v2", (
     }
     for (const t of [...times].reverse()) {
       await page.evaluate((tt) => window.__pecvdTwin!.freezeTime(tt), t);
-      await page.waitForTimeout(60);
+      await page.waitForFunction((tt) => Math.abs((window.__pecvdTwin!.preview()?.t ?? -1) - tt) < 1e-6, t);
       const p = await page.evaluate(() => window.__pecvdTwin!.preview());
       expect({ holder: p.wafers["W-01"].holder, film: p.wafers["W-01"].film, carrier: p.carriers["FOUP-01"].holder }, `t=${t}`).toEqual(snap[t]);
     }

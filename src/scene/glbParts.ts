@@ -21,6 +21,7 @@ import type { Material } from "@babylonjs/core/Materials/material";
 import type { BaseTexture } from "@babylonjs/core/Materials/Textures/baseTexture";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import { VertexBuffer } from "@babylonjs/core/Buffers/buffer";
+import { applyFinish } from "../materials/finishes";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { LoadAssetContainerAsync } from "@babylonjs/core/Loading/sceneLoader";
 import "@babylonjs/loaders/glTF/2.0";
@@ -50,6 +51,7 @@ export function bakeToMeshData(m: AbstractMesh): MeshData {
   const pos = m.getVerticesData(VertexBuffer.PositionKind) ?? [];
   const nor = m.getVerticesData(VertexBuffer.NormalKind) ?? [];
   const uv = m.getVerticesData(VertexBuffer.UVKind) ?? [];
+  const uv2 = m.getVerticesData(VertexBuffer.UV2Kind);
   const idx = m.getIndices() ?? [];
   const positions: number[] = new Array(pos.length);
   const normals: number[] = new Array(pos.length);
@@ -73,7 +75,7 @@ export function bakeToMeshData(m: AbstractMesh): MeshData {
   // own meshes ClockWise for the same reason), so the baked winding is kept as is.
   const indices = Array.from(idx);
   const uvs = uv.length ? Array.from(uv) : new Array((pos.length / 3) * 2).fill(0);
-  return { positions, normals, uvs, indices };
+  return uv2 && uv2.length === uvs.length ? { positions, normals, uvs, indices, uvs2: Array.from(uv2) } : { positions, normals, uvs, indices };
 }
 
 export class GlbLibrary {
@@ -112,6 +114,7 @@ export class GlbLibrary {
         triangles += md.indices.length / 3;
         const mat = mesh.material;
         if (mat && !this.materials.includes(mat)) {
+          applyFinish(mat);
           this.materials.push(mat);
           this.scene.addMaterial(mat);
           for (const t of mat.getActiveTextures()) if (!this.textures.includes(t)) {

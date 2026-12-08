@@ -3,6 +3,7 @@ import { AlertTriangle } from "lucide-react";
 import { usePresentationStore } from "../../presentation/store";
 import { SceneHost } from "../../scene/sceneHost";
 import { CarrierInset } from "./CarrierContents";
+import { OpsHud } from "./OpsHud";
 import { RouteCardOverlay, WaferInset } from "./WaferInset";
 
 export function Viewport({ onHost }: { onHost: (host: SceneHost | null) => void }) {
@@ -37,6 +38,7 @@ export function Viewport({ onHost }: { onHost: (host: SceneHost | null) => void 
   return (
     <div className="relative min-w-0 flex-1 bg-sunken" data-testid="viewport">
       <div ref={ref} className="absolute inset-0" />
+      {(renderer.status === "ready" || renderer.status === "fallback") && <OpsHud />}
       {renderer.status === "initializing" && (
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-4 bg-subtle" data-testid="loading" aria-busy="true">
           <span className="skeleton block h-40 w-72 rounded-lg" aria-hidden />
@@ -79,9 +81,7 @@ export function Viewport({ onHost }: { onHost: (host: SceneHost | null) => void 
         )}
         <CarrierInset />
       </div>
-      <div className="pointer-events-none absolute bottom-3 left-3 rounded border border-line bg-canvas/95 px-3 py-1 text-meta text-ink-muted shadow-sm">
-        Orbit: 좌클릭 드래그 · Pan: 우클릭/Ctrl 드래그 · Zoom: 휠 · 클릭: 부품 선택
-      </div>
+      <ControlsHint />
       <div className="pointer-events-none absolute right-3 top-3 rounded-md border border-warn-line bg-warn-soft px-2 py-1 text-meta font-medium text-warn">VISUAL DEMO · Illustrative</div>
       <div className="pointer-events-none absolute left-1/2 top-3 -translate-x-1/2">
         <RouteCardOverlay />
@@ -89,6 +89,33 @@ export function Viewport({ onHost }: { onHost: (host: SceneHost | null) => void 
       <div className="pointer-events-none absolute bottom-3 right-3">
         <WaferInset />
       </div>
+    </div>
+  );
+}
+
+const HINT_TEXT = "Orbit: 좌클릭 드래그 · Pan: 우클릭/Ctrl 드래그 · Zoom: 휠 · 클릭: 부품 선택";
+
+/** Mouse controls hint: shown in full for a few seconds, then folded to a small chip (hover / focus shows it again). */
+function ControlsHint() {
+  const [folded, setFolded] = useState(false);
+  const [peek, setPeek] = useState(false);
+  useEffect(() => {
+    const id = window.setTimeout(() => setFolded(true), 8000);
+    return () => window.clearTimeout(id);
+  }, []);
+  const open = !folded || peek;
+  return (
+    <div
+      className="absolute bottom-3 left-3 rounded border border-line bg-canvas/95 text-meta text-ink-muted shadow-sm"
+      onMouseEnter={() => setPeek(true)}
+      onMouseLeave={() => setPeek(false)}
+      onFocus={() => setPeek(true)}
+      onBlur={() => setPeek(false)}
+      tabIndex={0}
+      aria-label={HINT_TEXT}
+      data-testid="controls-hint"
+    >
+      {open ? <div className="px-3 py-1">{HINT_TEXT}</div> : <div className="px-2 py-0.5 font-medium" title={HINT_TEXT}>?</div>}
     </div>
   );
 }

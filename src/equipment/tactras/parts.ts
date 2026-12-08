@@ -7,9 +7,10 @@
  */
 import { DEG, azimuthToXZ } from "../../config/geometry";
 import { intersectRanges, spokeRanges, toRadialFrame, type PartGeometry } from "../../geometry/chamberParts";
-import { chamferedBox, mergeMeshData, perforatedDisc, rectProfile, revolveProfile, translateMeshData, tubeAlongPath, type MeshData, type ShellPort, type Vec3 } from "../../geometry/meshlib";
-import { PartSink, boltedLidParts, chamfRect, cylinderChamberParts, exhaustLineParts, frameParts, pressureGaugeParts, slitPortBlock, viewportParts } from "../../geometry/sharedParts";
+import { chamferedBox, mergeMeshData, perforatedDisc, rectProfile, revolveProfile, rotateYMeshData, translateMeshData, tubeAlongPath, type MeshData, type ShellPort, type Vec3 } from "../../geometry/meshlib";
+import { PartSink, boltedLidParts, chamfRect, equipmentUnitMeshes, cylinderChamberParts, frameParts, pressureGaugeParts, slitPortBlock, viewportParts } from "../../geometry/sharedParts";
 import { waferHalfProfiles } from "../../geometry/waferParts";
+import { signageQuad } from "../../geometry/signage";
 import { buildSlitGateValve, buildStationParts } from "../handling/stationParts";
 import type { TactrasLayout } from "./layout";
 
@@ -68,7 +69,11 @@ export function buildTactrasParts(L: TactrasLayout): PartGeometry[] {
       { capProfile: rectProfile(0, ue.plate_diameter / 2, u.plateY0, u.plateY1) },
     );
     // cooled gas-distribution plate with an internal plenum (visible in the section)
-    sink.sector("ue_distribution", "gas_distribution_plate", "aluminum_anodized", { outer: chamfRect(0, ue.distribution_plate_diameter / 2, u.plateY1, u.distY1, 0.002), holes: [rectProfile(0.02, ue.pattern_diameter / 2, u.plateY1 + 0.006, u.plateY1 + 0.014)] }, { segments: 128 });
+    // gas diffusion plenum above the electrode plate and three coolant channel loops above it (seen in the section)
+    const coolY0 = u.plateY1 + 0.019;
+    const coolY1 = u.distY1 - 0.004;
+    const coolant = [0.05, 0.11, 0.17].map((r) => rectProfile(r, r + 0.014, coolY0, coolY1));
+    sink.sector("ue_distribution", "gas_distribution_plate", "aluminum_anodized", { outer: chamfRect(0, ue.distribution_plate_diameter / 2, u.plateY1, u.distY1, 0.002), holes: [rectProfile(0.02, ue.pattern_diameter / 2, u.plateY1 + 0.006, u.plateY1 + 0.014), ...coolant] }, { segments: 128 });
     sink.sector("ue_shield", "upper_shield_ring", "ceramic", chamfRect(ue.shield_ring_inner_diameter / 2, ue.shield_ring_outer_diameter / 2, u.shieldY0, u.shieldY1, 0.002), { segments: 128 });
     // stand-off between the distribution plate and the grounded lid
     sink.sector("ue_standoff", "gas_distribution_plate", "aluminum_machined", rectProfile(ue.distribution_plate_diameter / 2 - 0.03, ue.distribution_plate_diameter / 2 - 0.012, u.distY1, L.lidBottomY), { segments: 96 });
@@ -112,12 +117,12 @@ export function buildTactrasParts(L: TactrasLayout): PartGeometry[] {
     sink.clipped("pin_lifter", "lift_pins", "stainless", lifter, null, { castShadow: false });
     // backside He line and coolant supply / return (pass through the column into the base plate)
     const he = le.he_line_diameter / 2;
-    const heLine = tubeAlongPath([[0.03, lo.baseY0 + 0.004, 0.0], [0.03, L.floorBottomY - 0.12, 0.0], [0.45, L.floorBottomY - 0.12, 0.0], [0.45, L.floorY + 0.25, 0.0]] as Vec3[], he, { segments: 12, cornerRadius: 0.03 });
+    const dropZ = cfg.utility_routing.drop_z;
+    const heLine = tubeAlongPath([[0.03, lo.baseY0 + 0.004, 0.0], [0.03, L.floorBottomY - 0.12, 0.0], [0.03, L.floorBottomY - 0.12, dropZ], [0.03, L.floorY + 0.02, dropZ]] as Vec3[], he, { segments: 12, cornerRadius: 0.03 });
     sink.clipped("he_line", "backside_he_line", "stainless", heLine, null, { castShadow: false });
     const cl = le.coolant_line_diameter / 2;
-    const co = cfg.peripherals.chiller_line_offset;
     const coolant: MeshData[] = [];
-    for (const dz of [-0.04, 0.04]) coolant.push(tubeAlongPath([[0.06, lo.baseY0 + 0.012, dz], [0.06, L.floorBottomY - 0.16, dz], [0.5 + co[0], L.floorBottomY - 0.16, dz + co[1]], [0.5 + co[0], L.floorY + 0.2, dz + co[1]]] as Vec3[], cl, { segments: 14, cornerRadius: 0.04 }));
+    for (const dx of [-0.04, 0.04]) coolant.push(tubeAlongPath([[0.06 + dx, lo.baseY0 + 0.012, 0.03], [0.06 + dx, L.floorBottomY - 0.16, 0.03], [0.06 + dx + 0.06, L.floorBottomY - 0.16, dropZ], [0.06 + dx + 0.06, L.floorY + 0.02, dropZ]] as Vec3[], cl, { segments: 14, cornerRadius: 0.04 }));
     sink.clipped("coolant_lines", "coolant_lines", "polymer_gray", mergeMeshData(coolant), null, { castShadow: false });
     // RF feed rod from the bottom-mounted matching network to the base plate
     const rod = revolveProfile(rectProfile(0, le.rf_rod_diameter / 2, cfg.peripherals.matching_network_center[1] + cfg.peripherals.matching_network_size[1] / 2, lo.baseY0), { segments: 32 });
@@ -128,23 +133,49 @@ export function buildTactrasParts(L: TactrasLayout): PartGeometry[] {
   {
     const b = cfg.baffle;
     sink.sectorCustom("baffle", "pumping_baffle", "aluminum_anodized", (kept) => revolveProfile(chamfRect(b.inner_diameter / 2, b.outer_diameter / 2, b.y - b.thickness / 2, b.y + b.thickness / 2, 0.001), { segments: 192, ranges: intersectRanges(kept, spokeRanges(b.slot_count, b.slot_fill)) }), { capProfile: rectProfile(b.inner_diameter / 2, b.outer_diameter / 2, b.y - b.thickness / 2, b.y + b.thickness / 2) });
+    // exhaust stack (radial frame of the exhaust port, x radial): port stub, pendulum APC valve, elbow down, turbo
+    // pump hung below with its controller, backing valve and foreline to the subfab
     const ex = ports.exhaust;
-    const xl = cfg.exhaust_line;
-    exhaustLineParts(sink, {
-      ids: { port: "exhaust_port", throttle: "throttle_valve", isolation: "isolation_valve", foreline: "foreline", pump: "vacuum_pump" },
-      azimuth: ex.azimuth,
-      centerY: ex.centerY,
-      rOuter: L.rOuter,
-      rBore: cfg.ports.exhaust.bore_diameter / 2,
-      rFlange: cfg.ports.exhaust.flange_diameter / 2,
-      stubLength: cfg.ports.exhaust.stub_length,
-      throttleLength: xl.throttle_valve_body_length,
-      rThrottleBody: xl.throttle_valve_body_diameter / 2,
-      isolationSize: xl.isolation_valve_size,
-      pumpSize: xl.pump_size,
-      pumpCenterY: xl.pump_center_y,
-      pipeR: xl.pipe_diameter / 2,
-    });
+    const vs = cfg.vacuum_stack;
+    const V = L.vacuum;
+    const rB = cfg.ports.exhaust.bore_diameter / 2;
+    const rF = cfg.ports.exhaust.flange_diameter / 2;
+    const cy = ex.centerY;
+    const radial = (md: MeshData) => toRadialFrame(md, ex.azimuth, cy);
+    const stub = revolveProfile(rectProfile(rB, rB + 0.005, L.rOuter + 0.012, V.stubEnd), { segments: 64, caps: false });
+    const stubFl = revolveProfile(chamfRect(rB + 0.004, rF, V.stubEnd - 0.014, V.stubEnd, 0.002), { segments: 64 });
+    sink.fixed("exhaust_port", "exhaust_port", "aluminum_machined", radial(mergeMeshData([stub, stubFl])), { cutaway: "hide-in-sector", azimuth: ex.azimuth });
+    // pendulum valve: flat body with the gate housing offset to one side, bore flanges, actuator on top
+    const apcBody = chamferedBox([vs.apc_thickness - 0.01, vs.apc_body_height, vs.apc_body_width], 0.006, [(V.apcX0 + V.apcX1) / 2, cy, vs.apc_housing_offset_z]);
+    const apcAct = chamferedBox([vs.apc_thickness * 0.8, 0.09, 0.12], 0.004, [(V.apcX0 + V.apcX1) / 2, cy + vs.apc_body_height / 2 + 0.045, vs.apc_housing_offset_z + vs.apc_body_width / 2 - 0.1]);
+    sink.fixed("apc_body", "throttle_valve", "aluminum_anodized", rotateYMeshData(apcBody, ex.azimuth), { cutaway: "hide-in-sector", azimuth: ex.azimuth });
+    sink.fixed("apc_actuator", "throttle_valve", "painted_housing", rotateYMeshData(apcAct, ex.azimuth), { cutaway: "hide-in-sector", azimuth: ex.azimuth });
+    // elbow spool from the APC outlet down to the turbo inlet
+    const elbow = tubeAlongPath([[V.apcX1, cy, 0], [V.turboX, cy, 0], [V.turboX, V.turboTopY + 0.016, 0]] as Vec3[], rB + 0.005, { segments: 40, cornerRadius: 0.08 });
+    sink.fixed("exhaust_elbow", "exhaust_port", "stainless", rotateYMeshData(elbow, ex.azimuth), { cutaway: "keep" });
+    // turbomolecular pump: inlet flange, body with cooling ribs, base with the foreline outlet, controller box
+    const tx = V.turboX;
+    const turbo: MeshData[] = [
+      translateMeshData(revolveProfile(chamfRect(rB, V.rInlet, V.turboTopY, V.turboTopY + 0.018, 0.003), { segments: 64 }), tx, 0, 0),
+      translateMeshData(revolveProfile(chamfRect(0, V.rTurbo, V.turboBottomY + 0.04, V.turboTopY, 0.006), { segments: 64 }), tx, 0, 0),
+      translateMeshData(revolveProfile(chamfRect(0, V.rTurbo - 0.02, V.turboBottomY, V.turboBottomY + 0.04, 0.004), { segments: 48 }), tx, 0, 0),
+    ];
+    const ribs: MeshData[] = [];
+    for (let k = 0; k < 6; k++) {
+      const y = V.turboBottomY + 0.07 + k * ((vs.turbo_height - 0.12) / 5);
+      ribs.push(translateMeshData(revolveProfile(chamfRect(V.rTurbo - 0.002, V.rTurbo + 0.008, y - 0.005, y + 0.005, 0.002), { segments: 64 }), tx, 0, 0));
+    }
+    const ctrl = chamferedBox([0.12, 0.16, 0.06], 0.004, [tx, V.turboBottomY + 0.12, -(V.rTurbo + 0.03)]);
+    sink.fixed("turbo_pump", "vacuum_pump", "stainless", rotateYMeshData(mergeMeshData(turbo), ex.azimuth), { cutaway: "keep" });
+    sink.fixed("turbo_ribs", "vacuum_pump", "aluminum_anodized", rotateYMeshData(mergeMeshData(ribs), ex.azimuth), { cutaway: "keep", castShadow: false, lod: "fine" });
+    sink.fixed("turbo_controller", "vacuum_pump", "painted_dark", rotateYMeshData(ctrl, ex.azimuth), { cutaway: "keep" });
+    // backing valve and foreline from the turbo outlet down to the subfab (through the raised floor)
+    const outY = V.turboBottomY + 0.025;
+    const fl = tubeAlongPath([[tx + V.rTurbo - 0.03, outY, 0], [tx + V.rTurbo + 0.06, outY, 0], [tx + V.rTurbo + 0.06, L.floorY - 0.02, 0]] as Vec3[], V.rForeline, { segments: 24, cornerRadius: 0.05 });
+    sink.fixed("foreline", "foreline", "stainless", rotateYMeshData(fl, ex.azimuth), { cutaway: "keep" });
+    const [bw, bh, bd] = vs.backing_valve_size;
+    const bv = mergeMeshData([chamferedBox([bw, bh, bd], 0.004, [tx + V.rTurbo + 0.06, V.backingY, 0]), chamferedBox([0.05, 0.05, 0.1], 0.003, [tx + V.rTurbo + 0.06, V.backingY, bd / 2 + 0.05])]);
+    sink.fixed("isolation_valve", "isolation_valve", "stainless", rotateYMeshData(bv, ex.azimuth), { cutaway: "keep" });
   }
 
   // ------------------------------------------------------------------ viewport with the (empty) OES mount, pressure gauge
@@ -168,16 +199,61 @@ export function buildTactrasParts(L: TactrasLayout): PartGeometry[] {
   {
     const p = cfg.peripherals;
     sink.fixed("gas_box", "gas_box", "painted_housing", chamferedBox(p.gas_box_size, 0.006, p.gas_box_center), { cutaway: "keep" });
+    // mounting posts from the gas box down onto the lid edge (the box is not floating above the chamber)
+    const gb = p.gas_box_center;
+    const gbBottom = gb[1] - p.gas_box_size[1] / 2;
+    const postZ = gb[2] - p.gas_box_size[2] / 2 + 0.02;
+    const posts = [-1, 1].map((sx) => chamferedBox([0.03, gbBottom - L.lidTopY, 0.03], 0.003, [gb[0] + sx * (p.gas_box_size[0] / 2 - 0.04), (gbBottom + L.lidTopY) / 2, postZ]));
+    sink.fixed("gas_box_posts", "gas_box", "dark_steel", mergeMeshData(posts), { cutaway: "keep", castShadow: false });
     const names = ["mfc_cf4", "mfc_o2", "mfc_ar"];
     L.mfcCenters.forEach((c, i) => sink.fixed(`mfc_${i}`, names[i] ?? `mfc_${i}`, "stainless", chamferedBox(p.mfc_block_size, 0.003, c), { cutaway: "keep" }));
     const inletTop = L.lidTopY + cfg.upper_electrode.gas_inlet_length;
-    const gl = tubeAlongPath([[p.gas_box_center[0], p.gas_box_center[1] + p.gas_box_size[1] / 2, p.gas_box_center[2]], [p.gas_box_center[0], inletTop + 0.05, p.gas_box_center[2]], [0, inletTop + 0.05, 0], [0, inletTop, 0]] as Vec3[], 0.005, { segments: 12, cornerRadius: 0.03 });
+    // the line leaves the gas box front face (toward the chamber axis) through a bulkhead fitting and lands on the
+    // lid gas inlet with a face-seal fitting; nothing runs inside the box or ends in the open
+    const runY = Math.min(inletTop + 0.05, gb[1] + p.gas_box_size[1] / 2 - 0.04);
+    const faceZ = gb[2] - Math.sign(gb[2] || 1) * (p.gas_box_size[2] / 2);
+    const out = -Math.sign(gb[2] || 1);
+    const gl = tubeAlongPath([[gb[0], runY, faceZ], [gb[0], runY, faceZ + out * 0.06], [0, runY, 0], [0, inletTop, 0]] as Vec3[], 0.005, { segments: 12, cornerRadius: 0.03 });
+    const fittings = mergeMeshData([
+      tubeAlongPath([[gb[0], runY, faceZ - out * 0.002], [gb[0], runY, faceZ + out * 0.02]] as Vec3[], 0.011, { segments: 6 }),
+      tubeAlongPath([[gb[0], runY, faceZ + out * 0.02], [gb[0], runY, faceZ + out * 0.034]] as Vec3[], 0.008, { segments: 6 }),
+      translateMeshData(revolveProfile(chamfRect(0, 0.01, inletTop, inletTop + 0.022, 0.002), { segments: 6 }), 0, 0, 0),
+    ]);
     sink.fixed("gas_line", "gas_line", "stainless", gl, { cutaway: "keep", castShadow: false });
-    sink.fixed("rf_generator", "rf_generator", "painted_housing", chamferedBox(p.rf_generator_size, 0.006, p.rf_generator_center), { cutaway: "keep" });
+    sink.fixed("gas_line_fittings", "gas_line", "stainless", fittings, { cutaway: "keep", castShadow: false, pickable: false, lod: "fine" });
+    const gen = equipmentUnitMeshes(p.rf_generator_size, p.rf_generator_center, "-z");
+    sink.fixed("rf_generator", "rf_generator", "painted_housing", gen.body, { cutaway: "keep" });
+    sink.fixed("rf_generator_panel", "rf_generator", "painted_dark", gen.dark, { cutaway: "keep", castShadow: false });
+    sink.fixed("rf_generator_hardware", "rf_generator", "stainless", gen.metal, { cutaway: "keep", castShadow: false, lod: "fine" });
     const m = p.matching_network_center;
     sink.clipped("match_box", "matching_network", "painted_housing", chamferedBox(p.matching_network_size, 0.006, m), null, {});
     const coax = tubeAlongPath([[p.rf_generator_center[0] - p.rf_generator_size[0] / 2, p.rf_generator_center[1], p.rf_generator_center[2]], [m[0] + 0.2, p.rf_generator_center[1], p.rf_generator_center[2]], [m[0] + 0.2, m[1], m[2] - 0.1], [m[0] + p.matching_network_size[0] / 2, m[1], m[2]]] as Vec3[], 0.012, { segments: 14, cornerRadius: 0.05 });
     sink.fixed("rf_coax", "rf_generator", "dark_steel", coax, { cutaway: "keep", castShadow: false });
+  }
+
+  // ------------------------------------------------------------------ PM electronics rack
+  {
+    const pe = cfg.pm_electronics;
+    const [rx, ry, rz] = pe.rack_center;
+    const [sx, sy, sz] = pe.rack_size;
+    const frame: MeshData[] = [];
+    for (const dx of [-sx / 2 + 0.012, sx / 2 - 0.012]) for (const dz of [-sz / 2 + 0.012, sz / 2 - 0.012]) frame.push(chamferedBox([0.024, sy, 0.024], 0.002, [rx + dx, ry, rz + dz]));
+    frame.push(chamferedBox([sx, 0.02, sz], 0.002, [rx, ry + sy / 2 - 0.01, rz]), chamferedBox([sx, 0.02, sz], 0.002, [rx, ry - sy / 2 + 0.01, rz]));
+    sink.fixed("rack_frame", "pm_electronics", "dark_steel", mergeMeshData(frame), { cutaway: "keep" });
+    const keys = ["tag_tmp_ctrl", "tag_esc_hv", "tag_temp_ctrl"] as const;
+    const unitH = (sy - 0.06) / pe.unit_count;
+    const units: MeshData[] = [];
+    const faces: MeshData[] = [];
+    const labels: MeshData[] = [];
+    for (let k = 0; k < pe.unit_count; k++) {
+      const y = ry - sy / 2 + 0.03 + unitH * (k + 0.5);
+      units.push(chamferedBox([sx - 0.05, unitH - 0.012, sz - 0.03], 0.004, [rx, y, rz - 0.005]));
+      faces.push(chamferedBox([sx - 0.07, unitH - 0.03, 0.006], 0.002, [rx, y, rz + sz / 2 - 0.017]));
+      labels.push(signageQuad(keys[k % keys.length], [rx - sx * 0.12, y + unitH * 0.18, rz + sz / 2 - 0.0125], [0, 1], 0.14));
+    }
+    sink.fixed("rack_units", "pm_electronics", "painted_housing", mergeMeshData(units), { cutaway: "keep" });
+    sink.fixed("rack_faces", "pm_electronics", "painted_dark", mergeMeshData(faces), { cutaway: "keep", castShadow: false });
+    sink.fixed("rack_labels", "pm_electronics", "signage", mergeMeshData(labels), { cutaway: "keep", castShadow: false, pickable: false, lod: "fine" });
   }
 
   // ------------------------------------------------------------------ transfer gate and the handling station

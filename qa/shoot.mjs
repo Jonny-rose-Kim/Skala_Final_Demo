@@ -19,6 +19,8 @@ page.on("pageerror", (e) => errors.push(`[pageerror] ${e.message}`));
 await page.goto(`http://localhost:5173/${mode === "webgl2" ? "?renderer=webgl2" : "?"}${fixture ? `&fixture=${fixture}` : ""}`);
 await page.waitForFunction(() => window.__pecvdTwin && window.__pecvdTwin.isReady(), null, { timeout: 90000 });
 await page.waitForTimeout(800);
+// keep the pointer off the canvas: a hover highlight must not end up in the captures
+await page.mouse.move(2, 2);
 console.log("backend:", await page.evaluate(() => window.__pecvdTwin.backend()));
 for (const v of VIEWS) {
   // the active instance first: switching to another template queues its default cutaway (and its standalone
@@ -66,6 +68,19 @@ for (const v of VIEWS) {
     else api.setCamera(v.cam[0], v.cam[1], v.cam[2], v.cam[3]);
   }, { v });
   await page.waitForTimeout(400);
+  // a camera fly-in queued by the instance switch can start after the pose was set: re-apply until the pose holds
+  const pose = () => page.evaluate(() => { const c = window.__pecvdTwin.host.world.camera; return [c.alpha, c.beta, c.radius, c.target.x, c.target.y, c.target.z].map((v) => +v.toFixed(4)).join(","); });
+  for (let k = 0; k < 6; k++) {
+    const p0 = await pose();
+    await page.waitForTimeout(300);
+    if ((await pose()) === p0) break;
+    await page.evaluate(({ v }) => {
+      const api = window.__pecvdTwin;
+      if (v.camInstance) api.setCameraLocal(v.camInstance, v.cam[0], v.cam[1], v.cam[2], v.cam[3]);
+      else if (v.local && v.instance) api.setCameraLocal(v.instance, v.cam[0], v.cam[1], v.cam[2], v.cam[3]);
+      else api.setCamera(v.cam[0], v.cam[1], v.cam[2], v.cam[3]);
+    }, { v });
+  }
   const stats = await page.evaluate(() => window.__pecvdTwin.stats());
   if (v.ui) await page.screenshot({ path: `${outDir}/${v.id}.png` });
   else await page.locator("#pecvd-canvas").screenshot({ path: `${outDir}/${v.id}.png` });

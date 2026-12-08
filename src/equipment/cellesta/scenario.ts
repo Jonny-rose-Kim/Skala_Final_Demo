@@ -164,6 +164,7 @@ const SCENARIO: VisualScenario = { id: "cellesta-clean-cycle-v1", title: "CELLES
 export const CELLESTA_STANDALONE_SCENARIO: ScenarioDefinition = {
   id: SCENARIO.id,
   title: SCENARIO.title,
+  shortTitle: "CELLESTA · clean / rinse / dry",
   titleKo: "CELLESTA 습식 세정: FOUP → PM-01 (세정·rinse·건조) → FOUP",
   kind: "standalone",
   templateId: CELLESTA_TEMPLATE_ID,

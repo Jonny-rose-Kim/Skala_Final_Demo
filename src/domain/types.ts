@@ -88,6 +88,15 @@ export type MaterialRef =
   | "amber_polycarbonate"
   | "indicator_green"
   | "indicator_blue"
+  // signal-tower lenses (unlit colour; the scene adds emission from the scripted preview status)
+  | "lamp_red"
+  | "lamp_amber"
+  | "lamp_green"
+  | "lamp_blue"
+  // signage decals from the shared atlas (public/textures/tool_signage.png), alpha-tested
+  | "signage"
+  // static HMI mimic screen (emissive texture, illustrative; no values)
+  | "hmi_screen"
   | "none";
 
 /** How the cutaway sector treats a component. */

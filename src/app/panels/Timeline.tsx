@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { Pause, Play, PowerOff, RotateCcw } from "lucide-react";
 import { releasePointSec } from "../../presentation/scenario";
 import { availableScenarios, getScenario } from "../../presentation/scenarioRegistry";
@@ -17,7 +18,38 @@ const EQUIPMENT_TONE: Record<string, string> = {
   external: "border-control bg-subtle text-ink-muted",
 };
 
+const LEGEND_LABEL: Record<string, string> = {
+  deposition: "Deposition",
+  etch: "Etch",
+  wet_clean: "Wet clean",
+  ccp: "CCP PECVD",
+  remote: "Remote PECVD",
+  cmp: "CMP",
+  oht: "OHT transfer",
+  carrier: "FOUP / LP",
+  external: "External / other",
+};
+
+function legendOf(phases: { equipment?: string }[]): string[] {
+  const seen: string[] = [];
+  for (const p of phases) {
+    const k = p.equipment ?? "external";
+    if (!seen.includes(k)) seen.push(k);
+  }
+  return seen;
+}
+
 export function Timeline({ host }: { host: SceneHost | null }) {
+  const stripRef = useRef<HTMLDivElement>(null);
+  const [stripW, setStripW] = useState(1000);
+  useEffect(() => {
+    const el = stripRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setStripW(el.clientWidth || 1000));
+    ro.observe(el);
+    setStripW(el.clientWidth || 1000);
+    return () => ro.disconnect();
+  }, []);
   const t = usePresentationStore((s) => s.timeline);
   const scenarioId = usePresentationStore((s) => s.scenarioId);
   const setScenario = usePresentationStore((s) => s.setScenario);
@@ -37,7 +69,7 @@ export function Timeline({ host }: { host: SceneHost | null }) {
       <div className="flex items-center gap-1">
         <select
           aria-label="Scenario"
-          className={`max-w-[230px] ${SELECT_CLASS}`}
+          className={`max-w-[320px] ${SELECT_CLASS}`}
           value={scenarioId}
           onChange={(e) => setScenario(e.target.value)}
           title={def ? `${def.titleKo} · scripted presentation (설명용 scenario 초기화)` : ""}
@@ -45,9 +77,9 @@ export function Timeline({ host }: { host: SceneHost | null }) {
         >
           {options.length === 0 && <option value={scenarioId}>{scenarioId}</option>}
           {options.map((o) => (
-            <option key={o.id} value={o.id}>
+            <option key={o.id} value={o.id} title={o.title}>
               {o.kind === "linked" ? "▶ " : ""}
-              {o.title}
+              {o.shortTitle ?? o.title}
             </option>
           ))}
         </select>
@@ -76,21 +108,34 @@ export function Timeline({ host }: { host: SceneHost | null }) {
           ))}
         </select>
       </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className="relative h-5">
-          {(scenario?.phases ?? []).map((p) => (
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <div className="flex h-3 items-center gap-3 text-[10px] leading-none text-ink-muted" data-testid="timeline-legend" aria-label="Timeline legend">
+          {legendOf(scenario?.phases ?? []).map((k) => (
+            <span key={k} className="inline-flex items-center gap-1">
+              <span className={`inline-block h-2 w-3 rounded-[2px] border ${EQUIPMENT_TONE[k] ?? EQUIPMENT_TONE.external}`} aria-hidden />
+              {LEGEND_LABEL[k] ?? k}
+            </span>
+          ))}
+        </div>
+        <div className="relative h-5" ref={stripRef}>
+          {(scenario?.phases ?? []).map((p) => {
+            // narrow phases become coloured ticks (name in the tooltip); a label is drawn only where it fits
+            const px = ((p.end - p.start) / dur) * stripW;
+            const showLabel = px >= 64 || t.phase === p.id;
+            return (
             <button
               key={p.id + p.start}
               type="button"
-              className={`absolute top-0 h-5 truncate rounded-sm border px-1 text-left text-meta hover:brightness-95 ${EQUIPMENT_TONE[p.equipment ?? "external"] ?? EQUIPMENT_TONE.external} ${t.phase === p.id ? "ring-2 ring-accent" : ""}`}
+              className={`absolute top-0 h-5 truncate rounded-sm border text-left text-meta hover:brightness-95 ${px >= 64 ? "px-1" : "px-0"} ${EQUIPMENT_TONE[p.equipment ?? "external"] ?? EQUIPMENT_TONE.external} ${t.phase === p.id ? "z-10 ring-2 ring-accent" : ""}`}
               style={{ left: `${(p.start / dur) * 100}%`, width: `calc(${((p.end - p.start) / dur) * 100}% - 2px)` }}
               title={`${p.label} (${p.labelKo}) ${p.start.toFixed(1)}–${p.end.toFixed(1)} s · ${p.equipment ?? ""} · scripted presentation`}
               onClick={() => clock?.scrub(p.start + 0.001)}
               data-testid={`phase-${p.id}`}
             >
-              {p.label}
+              {showLabel && px >= 64 ? p.label : ""}
             </button>
-          ))}
+            );
+          })}
         </div>
         <input
           type="range"
@@ -104,12 +149,12 @@ export function Timeline({ host }: { host: SceneHost | null }) {
           onChange={(e) => clock?.scrub(parseFloat(e.target.value))}
         />
       </div>
-      <div className="w-60 shrink-0 text-right text-meta text-ink-muted">
+      <div className="w-72 shrink-0 whitespace-nowrap text-right text-meta text-ink-muted">
         <div>
           <span className="tabular-nums text-ink">{t.playheadSec.toFixed(2)} s</span> / {dur.toFixed(0)} s · <span className="text-ink" data-testid="timeline-phase">{t.holding ? `${t.phaseLabelKo} 유지 중` : t.phaseLabelKo}</span>
         </div>
-        <div className="flex items-center justify-end gap-2">
-          <span>presentation_time · {def?.kind === "linked" ? "linked demo" : "illustrative sequence"}</span>
+        <div className="flex items-center justify-end gap-2 whitespace-nowrap">
+          <span title="presentation_time: 시연용 시간축 (실측 시간 아님)">시연 시간축 · {def?.kind === "linked" ? "장비 연계" : "단독 시퀀스"}</span>
           {def?.kind === "linked" && (
             <span className="inline-flex items-center gap-1" title="단계가 바뀌면 해당 장비로 선택·카메라를 이동">
               <Toggle label="Follow" checked={followPhase} onChange={setFollowPhase} testId="follow-phase" />

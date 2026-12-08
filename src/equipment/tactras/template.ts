@@ -10,7 +10,7 @@ import type { TactrasLayout } from "./layout";
 import { TACTRAS_PINS_JOINT } from "./parts";
 
 export const TACTRAS_TEMPLATE_ID = "tactras_oxide_ccp_rie_300";
-export const TACTRAS_TEMPLATE_REVISION = "1.0.0";
+export const TACTRAS_TEMPLATE_REVISION = "1.1.0";
 
 const mm = (label: string, valueM: number) => ({ label, valueM });
 const UP = (d: number) => ({ dir: [0, 1, 0] as [number, number, number], distance: d });
@@ -79,11 +79,12 @@ function chamberComponents(L: TactrasLayout): ComponentDef<TactrasLayout>[] {
     c("mfc_ar", "MFC 3 (Ar candidate)", "gas", "gas_delivery", "stainless", "MFC block. 합성 데이터셋이 Ar line으로 설계한 위치(후보).", { parentAssetId: "gas_box" }),
     c("gas_line", "Process gas line", "gas", "gas_delivery", "stainless", "Gas box에서 lid inlet까지.", {}),
     c("pumping_baffle", "Pumping baffle", "vacuum", "vacuum_exhaust", "aluminum_anodized", "하부 전극 둘레의 slot baffle.", { cutaway: "sector" }),
-    c("exhaust_port", "Exhaust port", "vacuum", "vacuum_exhaust", "stainless", "배기 port.", { cutaway: "hide-in-sector", azimuthDeg: L.cfg.ports.exhaust.azimuth_deg }),
-    c("throttle_valve", "Throttle valve (APC)", "valve", "vacuum_exhaust", "stainless", "압력 제어 throttle valve. 개도 feedback과 command를 구분한다.", { cutaway: "hide-in-sector", azimuthDeg: L.cfg.ports.exhaust.azimuth_deg }),
-    c("isolation_valve", "Isolation valve", "valve", "vacuum_exhaust", "stainless", "Pump 쪽 isolation valve.", {}),
-    c("foreline", "Foreline", "vacuum", "vacuum_exhaust", "stainless", "Pump까지의 배관.", {}),
-    c("vacuum_pump", "Vacuum pump", "vacuum", "vacuum_exhaust", "painted_housing", "Pump(형식 미정).", {}),
+    c("exhaust_port", "Exhaust port and elbow spool", "vacuum", "vacuum_exhaust", "stainless", "Exhaust plate 아래 배기 port와 APC valve 출구에서 turbo pump 입구로 꺾이는 spool.", { cutaway: "hide-in-sector", azimuthDeg: L.cfg.ports.exhaust.azimuth_deg }),
+    c("throttle_valve", "Pressure control valve (pendulum APC, representative)", "valve", "vacuum_exhaust", "aluminum_anodized", "Chamber와 turbo pump 사이의 압력 제어 gate valve. 판형 몸체 옆으로 gate housing이 있는 pendulum 형식으로 대표했다(형식은 가정). 개도 feedback과 command를 구분한다.", { cutaway: "hide-in-sector", azimuthDeg: L.cfg.ports.exhaust.azimuth_deg }),
+    c("isolation_valve", "Backing valve", "valve", "vacuum_exhaust", "stainless", "Turbo pump 출구 쪽 backing valve.", {}),
+    c("foreline", "Foreline (to the subfab)", "vacuum", "vacuum_exhaust", "stainless", "Turbo pump 출구에서 바닥 아래 subfab의 backing pump로 내려가는 배관. Backing pump는 장면 밖이다.", {}),
+    c("vacuum_pump", "Turbomolecular pump with controller", "vacuum", "vacuum_exhaust", "stainless", "APC valve 아래에 매달린 turbo molecular pump와 controller. 공개 중고 장비 목록에 chamber마다 turbo controller가 있다. 측면 포트에서 꺾여 내려가는 배치와 크기는 프로젝트가 정한 대표 구성이다(특허는 chamber 바닥 배기에서 turbo pump로 가는 구조를 설명한다).", { structuralBasis: "TEL 특허 US7951262, US6423242(exhaust plate 아래 바닥 배기 → turbo pump). 측면 포트 + elbow 배치는 이 프로젝트의 선택이다." }),
+    c("pm_electronics", "PM electronics rack (TMP controller / ESC HV / temperature controller)", "frame", "vacuum_exhaust", "painted_housing", "PM-01 뒤쪽 전장 rack. 공개 중고 장비 목록에 chamber별로 나오는 장치 종류만 대표했고, 전압, setpoint, 상태 값은 없다.", { structuralBasis: "공개 중고 장비 목록(Tactras: chamber별 turbo controller, ESC HV supply, heater controller). 공개 목록의 DC power supply는 상부 전극 DC 중첩용이지만, 이 configuration은 상부 접지라 넣지 않았다." }),
     c("viewport", "Optical viewport", "access", "access_inspection", "stainless", "Plasma를 보는 quartz viewport.", { cutaway: "hide-in-sector", azimuthDeg: L.cfg.ports.viewport.azimuth_deg }),
     c("oes_mount", "OES fiber mount (no spectrometer installed)", "sensor", "access_inspection", "aluminum_anodized", "Viewport의 OES fiber 장착 bracket. 분광기는 설치되지 않았다(후보). Raw spectrum과 derived endpoint는 다른 채널이다.", { cutaway: "hide-in-sector", azimuthDeg: L.cfg.ports.viewport.azimuth_deg }),
     c("slit_valve", "PM-01 transfer gate valve", "valve", "access_inspection", "aluminum_machined", "Transfer chamber와 PM-01 사이 gate valve body와 actuator. Gate가 열린 동안에만 blade가 지나간다.", { cutaway: "hide-in-sector", azimuthDeg: L.cfg.ports.slit.azimuth_deg }),

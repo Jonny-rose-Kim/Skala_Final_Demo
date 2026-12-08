@@ -17,7 +17,7 @@
     "test:e2e": "playwright test",
     "qa:screenshots": "playwright test --grep @screenshots",
     "validate:config": "node --import tsx scripts/validate-config.ts",
-    "assets:livery": "python3 scripts/assets/make-livery.py",
+    "assets:livery": "python3 scripts/assets/make-livery.py && python3 scripts/assets/make-signage.py && python3 scripts/assets/make-hmi.py",
     "assets:envelopes": "node --import tsx scripts/assets/export-envelopes.ts",
     "assets:blender": "sh scripts/blender/run.sh",
     "assets:optimize": "node scripts/assets/optimize-glb.mjs",

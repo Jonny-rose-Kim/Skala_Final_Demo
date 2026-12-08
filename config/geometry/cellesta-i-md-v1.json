@@ -1,6 +1,6 @@
 {
   "$schema_id": "pecvd-twin.geometry/cellesta-i-md/1",
-  "geometry_revision": "cellesta-i-md-clean-1.0.0",
+  "geometry_revision": "cellesta-i-md-clean-1.1.0",
   "template_id": "cellesta_i_md_clean_300",
   "title": "CELLESTA-i MD based single-wafer wet clean tool: representative process module PM-01 (clean, rinse, IPA / atmosphere-related drying)",
   "source": {
@@ -39,9 +39,9 @@
       "bottom_y": -0.24,
       "floor_thickness": 0.01,
       "rim_y": 0.07,
-      "partition_radius": 0.218,
+      "partition_radius": 0.191,
       "partition_top_y": -0.02,
-      "note": "Two collection channels (inner / outer) behind a three-level splash guard (representative)."
+      "note": "Two collection channels (inner / outer) fed by three stacked guide cups on one lift (TEL patent US8881751: stacked guide cups moved by one lift cylinder route spun-off liquid to separate drains by height). Representative."
     },
     "guard": {
       "inner_radius": 0.165,
@@ -50,10 +50,15 @@
       "skirt_bottom_y": -0.12,
       "levels": {
         "transfer": -0.075,
-        "chemical": 0.0,
-        "rinse": -0.03
+        "chemical": -0.014,
+        "rinse": 0.012
       },
-      "note": "Guard top below the wafer plane for transfer; up for the chemical step (outer channel); middle for rinse / dry (inner channel)."
+      "note": "Guide stack below the wafer plane for transfer; chemical step: stack raised until the gap between the upper and middle guides brackets the wafer plane (-> outer channel); rinse / dry: raised further until the gap between the middle and lower guides brackets the wafer plane (-> inner channel).",
+      "guides": {
+        "count": 3,
+        "pitch": 0.026,
+        "radial_step": 0.014
+      }
     },
     "chuck": {
       "hub_radius": 0.11,
@@ -74,7 +79,7 @@
         0.27
       ],
       "length": 0.3818,
-      "arm_height": 0.08,
+      "arm_height": 0.13,
       "nozzle_drop": 0.045,
       "park_deg": -50,
       "center_deg": 0,
@@ -89,7 +94,7 @@
     "supply": {
       "manifold_center": [
         0.42,
-        -0.3,
+        -0.42,
         0.34
       ],
       "manifold_size": [
@@ -99,22 +104,48 @@
       ],
       "filter_center": [
         0.42,
-        -0.6,
+        -0.75,
         0.34
       ],
       "filter_radius": 0.05,
       "filter_height": 0.24
     },
     "drain": {
-      "outer_x": 0.1,
+      "outer_x": 0.154,
       "inner_x": -0.1,
       "z": -0.12,
-      "radius": 0.018
+      "radius": 0.004
     },
     "exhaust": {
-      "duct_radius": 0.05,
-      "x": 0.0,
-      "z": 0.2
+      "duct_radius": 0.028,
+      "x": -0.06,
+      "z": 0.12,
+      "run_drop": 0.34
+    },
+    "chamber": {
+      "note": "Sealed process chamber around the cup (TEL patents US8443513 / US9881784: outer chamber with the spin holder, cup and nozzle arm, FFU on the chamber ceiling, drain and exhaust at the bottom). Wall inset, deck height and FFU size are representative.",
+      "wall_inset": 0.03,
+      "wall_thickness": 0.01,
+      "deck_y": -0.29,
+      "deck_thickness": 0.012,
+      "deck_hole_radius": 0.262,
+      "column_hole_radius": 0.055,
+      "ffu_height": 0.11,
+      "ffu_grille_pitch": 0.032,
+      "wall_x1": 0.455
+    },
+    "atmosphere": {
+      "note": "Low-humidity N2 supply ring below the FFU for chamber atmosphere control during IPA drying (US9881784; CELLESTA-i MD product page: chamber atmosphere control). Geometry only; no flow, humidity or timing value.",
+      "ring_radius": 0.24,
+      "ring_y": 0.6,
+      "tube_radius": 0.007,
+      "outlet_count": 16
+    },
+    "backside_nozzle": {
+      "note": "Back-side rinse / N2 nozzle through the hollow spindle (US10276425, US8268087). Fixed; does not spin.",
+      "tube_radius": 0.004,
+      "bore_radius": 0.009,
+      "tip_y": -0.007
     }
   },
   "front_end": {
@@ -127,7 +158,8 @@
       "ffu_height": 0.18,
       "panel_thickness": 0.012,
       "frame_size": 0.04,
-      "door_zone_depth": 0.08
+      "door_zone_depth": 0.08,
+      "nameplate": "np_clean_tool"
     },
     "load_port": {
       "deck_depth": 0.44,

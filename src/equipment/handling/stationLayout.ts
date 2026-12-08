@@ -53,7 +53,7 @@ export interface HandlingStationConfig {
     rail_width: number;
     rail_height: number;
   };
-  efem: { depth: number; width: number; height_above_floor: number; ffu_height: number; panel_thickness: number; frame_size: number; door_zone_depth: number };
+  efem: { depth: number; width: number; height_above_floor: number; ffu_height: number; panel_thickness: number; frame_size: number; door_zone_depth: number; nameplate?: string };
   /**
    * Optional vacuum transfer chamber between the slit valve and the load lock (cluster tools). The blade
    * stage then rides on a linear shuttle that crosses it; without this block the load lock sits right at
