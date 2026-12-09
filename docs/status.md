@@ -1,5 +1,25 @@
 # 진행 상황 (장비 교체 2026-11-24, legacy 상세 장비 모델 2026-11-16)
 
+## 4차 검토 남은 지적 정리 (2026-12-09)
+
+4차 검토가 남긴 작은 지적(선택지 (b))을 고쳤다. 상세 내용은 `docs/equipment-assumptions.md`와 `docs/visual-design.md`의 2026-12-09 절에 있다. 시각 검토자 채점은 다시 하지 않았다.
+
+- **Tactras chuck 아래 구리선:** 잘린 면 cap이 없던 RF rod를 동축 feed(copper rod, PTFE sleeve, clamp, 접지 feed tube, match 출력 feedthrough)로 바꿨다. 단면에서는 hatch가 있는 실체로 보이고, 양 끝이 base와 match에 붙는다. Column 아래에 bottom cover를 달고, He와 냉각수 line을 축에서 비켜 꺾었다.
+- **공중에 뜬 장치:** Bottom match는 frame 하부 brace 위 rail에 선다. RF generator(4.4 cm)와 PM 전장 rack(8.6 cm)은 떠 있던 만큼 내려 바닥에 닿게 했다(rack은 leveling foot). Producer RPS에는 두 lid 사이에 4기둥 받침대를 달았다. Tactras config는 `tactras-oxide-rie-1.2.0`이고, `validateTactrasConfig`가 접지를 검사한다.
+- **배관 ID tag와 흐름 화살표:** 배관을 감싸는 marker 띠(ANSI/ASME A13.1 색, 이름과 화살표만)를 세 장비의 공정 gas, foreline, He, 냉각수, drain, 배기, 약액 공급선, transfer chamber 배기 line에 붙였다. Bay utility chase의 header, duct, drop에도 붙였다.
+- **장비 정면 구분:** HMI 정적 배치도가 장비마다 다르다(Producer twin module, Tactras 직사각 cluster, CELLESTA process block). ETCH-01은 짙은 header 띠와 큰 명판, CLEAN-01은 회색 띠와 명판이다.
+- **같이 고친 것:**
+  - HMI 아래 J자 관을 벽 고정판, arm, pivot 기둥이 있는 monitor arm으로 바꿨다.
+  - Rack 라벨을 "TURBO PUMP CTRL"과 "CHUCK TEMP CTRL"로 구분했다.
+  - He, 냉각수, foreline이 바닥을 지나는 곳에 collar를 달았다.
+- **검증:**
+  - typecheck 통과, 단위 테스트 153개 통과(배관 marker 4개 추가)
+  - build 통과
+  - `validate:config` 9개 bundle 모두 0 error, 0 warning(bay reach 포함)
+  - GLB 4개 validator error 0. Envelope를 다시 내보내도 바뀌지 않아 GLB를 다시 만들 필요가 없다.
+  - 캡처: score set 17장 WebGPU·WebGL2 모두 콘솔 error·warning 0
+  - E2E 62/62 통과
+
 ## 8/10 목표 사실성 라운드 2~4 (2026-12-07 ~ 12-08)
 
 같은 17장 고정 캡처(`qa/views/score-set.json`)를 작업 맥락 없는 시각 검토자 3명이 매 라운드 따로 채점했다(10점 만점, 8점 이상과 블로커 0이 목표). 상세 변경은 `docs/visual-design.md`의 2차, 3·4차 절과 `docs/equipment-assumptions.md`의 2026-12-08 절에 있다.

@@ -176,3 +176,15 @@ Auto 모드는 프레임 시간 이동 평균(EMA)이 2.5초 동안 26ms를 넘�
   - Overview tag 문구는 "시연 스크립트 · 실측 미연결"이다. 관제 HUD 모서리 bracket은 지웠다.
   - Overview를 벗어나면 camera preset이 "Free view"가 된다.
 - **QA 캡처(`qa/shoot.mjs`):** pointer를 canvas 밖으로 옮기고, 장비 전환 뒤 camera fly-in이 끝나 자세가 고정될 때까지 다시 적용한 뒤 찍는다. 이전에는 backend마다 F02 구도가 달랐다.
+
+## 2026-12-09: 남은 지적 정리 (4차 검토 (b) 항목)
+
+- **배관 ID 마커(`src/geometry/pipeMarkers.ts`, 재질 `pipe_marker`):**
+  - 배관을 감싸는 얇은 띠에 이름과 흐름 화살표를 그린다. Atlas는 `scripts/assets/make-signage.py`가 `pipe_markers.png`(2048 × 1024)로 따로 만든다. GLB에 들어가는 표지 atlas는 건드리지 않는다.
+  - 글자는 수평 배관에서 기본 시점의 오른쪽으로, 수직 배관에서 위로 읽힌다. 흐름이 반대면 화살표만 뒤집힌 tile(`_rev`)을 쓴다.
+  - 둘레에는 글자를 최대 4번 반복하고, 굵은 관에서는 사이를 띠 색으로 채운다. 반복을 제한하지 않았더니 foreline에서 글자가 14번 반복돼 줄무늬처럼 보였다.
+  - 장비 마커는 `lod: "fine"`이라 멀리서는 숨는다. 잘리는 배관 위 마커는 `hide-in-sector`로 단면과 함께 사라진다.
+- **HMI 화면:** `hmi_screen_producer`, `hmi_screen_etch`, `hmi_screen_clean`, 그리고 범용 `hmi_screen`이 있다. 제목 띠 accent 색도 장비마다 다르다(파랑, 주황, 청록). 모두 "ILLUSTRATIVE MIMIC · NO LIVE DATA" footer가 있고 값은 없다.
+- **EFEM fascia:** `station.efem.fascia`(재질, 높이, 명판 폭)가 있으면 정면 위에 띠를 두고 명판을 그 가운데에 크게 붙인다. ETCH-01은 짙은 띠, CLEAN-01은 회색 띠다.
+- **Tactras 하부:** RF feed가 동축 sector 부품(rod, PTFE sleeve, 접지 tube)이 되어 단면에서 hatch로 보인다. Match는 단면에서도 자르지 않는 닫힌 장치(`equipmentUnitMeshes`: bezel, 통풍구, 창, 손잡이)로, frame 하부 rail에 선다.
+

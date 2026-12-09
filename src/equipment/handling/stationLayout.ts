@@ -14,6 +14,15 @@
 import type { ValidationReport, Vec3Tuple } from "../../config/geometry";
 import type { ScaraGeom } from "./scara";
 
+/** HMI mimic layout of a tool front end (material reference of its static screen; illustrative, no values). */
+export type EfemHmiScreen = "hmi_screen" | "hmi_screen_producer" | "hmi_screen_etch" | "hmi_screen_clean";
+/** Header fascia across the top of the EFEM front wall carrying an enlarged tool nameplate. */
+export interface EfemFasciaConfig {
+  material: "painted_dark" | "painted_housing" | "painted_offwhite";
+  height: number;
+  nameplate_width: number;
+}
+
 export interface HandlingStationConfig {
   note: string;
   revision_note?: string;
@@ -53,7 +62,7 @@ export interface HandlingStationConfig {
     rail_width: number;
     rail_height: number;
   };
-  efem: { depth: number; width: number; height_above_floor: number; ffu_height: number; panel_thickness: number; frame_size: number; door_zone_depth: number; nameplate?: string };
+  efem: { depth: number; width: number; height_above_floor: number; ffu_height: number; panel_thickness: number; frame_size: number; door_zone_depth: number; nameplate?: string; hmi_screen?: EfemHmiScreen; fascia?: EfemFasciaConfig };
   /**
    * Optional vacuum transfer chamber between the slit valve and the load lock (cluster tools). The blade
    * stage then rides on a linear shuttle that crosses it; without this block the load lock sits right at

@@ -11,9 +11,10 @@
 import { chamferedBox, mergeMeshData, prismY, rectProfile, revolveProfile, rotateYMeshData, translateMeshData, tubeAlongPath, type MeshData, type Vec2, type Vec3 } from "../../geometry/meshlib";
 import { PartSink, chamfRect, type Mat } from "../../geometry/sharedParts";
 import { hasSignage, signageQuad, texturedQuad, type SignageKey } from "../../geometry/signage";
+import { pipeMarker } from "../../geometry/pipeMarkers";
 import { buildScaraRobotParts, type ScaraRobotSpec } from "./robotParts";
 import { waferHalfMeshes } from "../../geometry/waferParts";
-import { SLIT_BONNET_HEIGHT, SLIT_GATE_INSET, SLIT_GATE_MARGIN, type HandlingStationLayout } from "./stationLayout";
+import { SLIT_BONNET_HEIGHT, SLIT_GATE_INSET, SLIT_GATE_MARGIN, type EfemFasciaConfig, type EfemHmiScreen, type HandlingStationLayout } from "./stationLayout";
 
 /** Asset ids of the station components (kept in one place so template, parts and sequence agree). */
 export const STATION_IDS = {
@@ -253,6 +254,8 @@ export function buildStationParts(sink: PartSink, S: HandlingStationLayout, opts
     windowY: [S.robot.shoulderY0 + 0.15, Math.min(ef.topY - 0.25, S.robot.shoulderY0 + 0.75)],
     loadPort: { ...S.loadPort, couplingPads: S.foup.couplingPads },
     nameplate: efCfg.nameplate,
+    hmiScreen: efCfg.hmi_screen,
+    fascia: efCfg.fascia,
   });
   // ---------------------------------------------------------------- load lock body, lid, adapter, frame, legs, ports
   {
@@ -327,6 +330,12 @@ export function buildStationParts(sink: PartSink, S: HandlingStationLayout, opts
     const pr = 0.04;
     const portR = (tc.r0 + tc.r1) / 2;
     g.fixed("tc_pump_line", I.tc, "stainless", mergeMeshData([g.cylY(pr + 0.02, tc.bottomY - 0.014, tc.bottomY, portR, -hw + 0.09, 24), g.tube([[portR, tc.bottomY, -hw + 0.09], [portR, S.floorY - 0.05, -hw + 0.09]], pr, 0.05, 20), g.cylY(pr + 0.03, S.floorY, S.floorY + 0.012, portR, -hw + 0.09, 24), g.cylY(pr + 0.012, S.floorY + 0.25, S.floorY + 0.29, portR, -hw + 0.09, 24)]), { cutaway: "keep", castShadow: false });
+    // pipe ID marker between the chamber port flange and the clamp ring (flow down to the subfab pump)
+    {
+      const yTop = tc.bottomY - 0.014;
+      const yBot = S.floorY + 0.29;
+      if (yTop - yBot > 0.08) g.fixed("tc_pump_line_marker", I.tc, "pipe_marker", g.rot(pipeMarker("pm_foreline", [portR, (yTop + yBot) / 2, -hw + 0.09], [0, -1, 0], pr, { view: [0.4, 0.2, -1], length: Math.min(0.16, (yTop - yBot) * 0.6) })), { cutaway: "keep", castShadow: false, pickable: false, lod: "fine" });
+    }
   }
   // ---------------------------------------------------------------- atmospheric gate (moving)
   {
@@ -422,6 +431,10 @@ export interface EfemSpec {
   windowY: [number, number];
   /** Signage atlas key of the tool nameplate on the front wall (domain ids only). */
   nameplate?: string;
+  /** Static HMI mimic of this tool (illustrative layout, no values); the generic screen by default. */
+  hmiScreen?: EfemHmiScreen;
+  /** Header fascia across the top of the front wall with an enlarged nameplate (tells the tool fronts apart). */
+  fascia?: EfemFasciaConfig;
   loadPort: {
     deckR0: number;
     deckR1: number;
@@ -476,7 +489,14 @@ export function buildEfemParts(g: StationGeom, e: EfemSpec): void {
     const qs = qL + fs + 0.075;
     // labels sit above the load port module frames (top about 1.43 m), sized to read at hero distance
     const decals: MeshData[] = [g.signFront("label_caution", rf, fy + 1.56, qs + 0.01, 0.095), g.signFront("label_hv", rf, fy + 1.56, qs + 0.115, 0.095), g.signFront("plate_emo", rf, fy + 1.76, qs + 0.06, 0.12)];
-    if (e.nameplate && hasSignage(e.nameplate)) decals.push(g.signFront(e.nameplate, rf, e.topY - 0.13, (qL + qR) / 2, Math.min(0.34, (qR - qL) * 0.36)));
+    if (e.fascia) {
+      // header band proud of the front wall, from the top frame rail down by the fascia height; the nameplate is
+      // centred on it at the configured width (readable from the aisle)
+      const fa = e.fascia;
+      const fy1 = e.topY - fs;
+      g.fixed("efem_fascia", I.efem, fa.material, g.box(e.r1, e.r1 + 0.006, fy1 - fa.height, fy1, qL + fs, qR - fs, 0.002), { cutaway: "keep", castShadow: false });
+      if (e.nameplate && hasSignage(e.nameplate)) decals.push(g.signFront(e.nameplate, rf + 0.006, fy1 - fa.height / 2, (qL + qR) / 2, Math.min(fa.nameplate_width, (qR - qL) * 0.6)));
+    } else if (e.nameplate && hasSignage(e.nameplate)) decals.push(g.signFront(e.nameplate, rf, e.topY - 0.13, (qL + qR) / 2, Math.min(0.34, (qR - qL) * 0.36)));
     g.fixed("efem_signage", I.efem, "signage", mergeMeshData(decals), { cutaway: "keep", castShadow: false, pickable: false });
     const ye = fy + 1.76 + 0.014;
     g.fixed("efem_emo_collar", I.efem, "safety_marking", g.cylR(0.034, e.r1, e.r1 + 0.014, ye, qs + 0.06, 28), { cutaway: "keep", castShadow: false });
@@ -522,12 +542,19 @@ export function buildEfemParts(g: StationGeom, e: EfemSpec): void {
   const hq1 = qR + 0.01;
   const qh = (hq0 + hq1) / 2;
   const yh = fy + 1.48;
-  const arm = g.tube([[e.r1 + 0.005, yh - 0.12, qh], [e.r1 + 0.09, yh - 0.12, qh], [e.r1 + 0.09, yh - 0.02, qh]], 0.012, 0.03);
+  // monitor arm: wall plate, box-section arm, pivot post and hub carrying the screen housing (no free cable end)
+  const armR = e.r1 + 0.0925;
+  const arm = mergeMeshData([
+    g.box(e.r1, e.r1 + 0.012, yh - 0.18, yh - 0.07, qh - 0.04, qh + 0.04, 0.003),
+    g.box(e.r1 + 0.012, armR + 0.016, yh - 0.14, yh - 0.11, qh - 0.016, qh + 0.016, 0.004),
+    g.cylY(0.014, yh - 0.14, yh - 0.02, armR, qh, 20, 0.002),
+    g.cylY(0.022, yh - 0.03, yh, armR, qh, 24, 0.003),
+  ]);
   g.fixed("hmi_arm", I.hmi, "dark_steel", arm, { cutaway: "keep", castShadow: false });
   g.fixed("hmi_screen", I.hmi, "painted_offwhite", g.box(e.r1 + 0.075, e.r1 + 0.11, yh, yh + 0.27, hq0, hq1, 0.008), { cutaway: "keep" });
   g.fixed("hmi_glass", I.hmi, "painted_dark", g.box(e.r1 + 0.11, e.r1 + 0.112, yh + 0.02, yh + 0.25, hq0 + 0.02, hq1 - 0.02, 0.001), { cutaway: "keep", castShadow: false });
   // static mimic screen on the glass (illustrative layout only; no value, recipe or alarm is shown)
-  g.fixed("hmi_display", I.hmi, "hmi_screen", g.rot(texturedQuad([e.r1 + 0.1125, yh + 0.135, (hq0 + hq1) / 2], [1, 0], hq1 - hq0 - 0.05, 0.21)), { cutaway: "keep", castShadow: false, pickable: false });
+  g.fixed("hmi_display", I.hmi, e.hmiScreen ?? "hmi_screen", g.rot(texturedQuad([e.r1 + 0.1125, yh + 0.135, (hq0 + hq1) / 2], [1, 0], hq1 - hq0 - 0.05, 0.21)), { cutaway: "keep", castShadow: false, pickable: false });
   // load port module: frame plate with the opening (flush with the front wall; the docked FOUP rim stops at its face),
   // deck, column, door guide rails, indicators
   const op = lp.opening;

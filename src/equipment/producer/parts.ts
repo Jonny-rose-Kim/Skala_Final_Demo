@@ -30,7 +30,9 @@ import {
   type BoxedShellOptions,
   type MeshData,
   type Vec2,
+  type Vec3,
 } from "../../geometry/meshlib/index";
+import { along, dir, pipeMarker } from "../../geometry/pipeMarkers";
 import type { ProducerLayout } from "./layout";
 
 /** Cell assets copied (mirrored) to the idle cell B (static: no joints, no wafer, no plasma). */
@@ -192,6 +194,12 @@ export function buildProducerParts(L: ProducerLayout): PartGeometry[] {
     translateMeshData(revolveProfile({ outer: rectProfile(0, pipeR + 0.02, fy + 0.012, fy + 0.05), holes: [rectProfile(0, pipeR + 0.002, fy + 0.012, fy + 0.05)] }, { segments: 40 }), ex.x, 0, ex.z),
   ]);
   fixed("pump", "vacuum_pump", "aluminum_anodized", collar, { castShadow: false });
+  // pipe ID marker on the shared foreline between the isolation valve and the floor collar (flow down to the subfab)
+  {
+    const yTop = ex.isoY - ivh / 2;
+    const yBot = fy + 0.05;
+    fixed("marker_foreline", "foreline", "pipe_marker", pipeMarker("pm_foreline", [ex.x, (yTop + yBot) / 2, ex.z], [0, -1, 0], pipeR, { view: [0.5, 0.1, -0.87], length: Math.min(0.16, (yTop - yBot) * 0.6) }), { pickable: false, castShadow: false, lod: "fine" });
+  }
 
   // ------------------------------------------------------------------ process gas T to cell B, shared remote plasma source
   const top = L.gasTubeTopY;
@@ -210,6 +218,11 @@ export function buildProducerParts(L: ProducerLayout): PartGeometry[] {
   );
   const tee = chamferedBox([0.026, 0.026, 0.026], 0.003, [teeX, lineY, 0]);
   fixed("gas_line_branch_b", "gas_line", "stainless", mergeMeshData([branch, tee]), { castShadow: false });
+  {
+    const a: Vec3 = [teeX, lineY, 0];
+    const b: Vec3 = [teeX, lineY, cellBZ];
+    fixed("marker_gas_branch_b", "gas_line", "pipe_marker", pipeMarker("pm_proc_gas", along(a, b, 0.62), dir(a, b), L.rGasTube, { view: [0.6, 0.6, -0.5], length: 0.1 }), { pickable: false, castShadow: false, lod: "fine" });
+  }
   const rp = T.remoteClean;
   const [sw, sh, sd] = rp.size;
   const [cx, cy, cz] = rp.center;
@@ -225,6 +238,26 @@ export function buildProducerParts(L: ProducerLayout): PartGeometry[] {
   for (const z of [0, cellBZ]) feeds.push(tubeAlongPath([[0, blockY, cz], [0, blockY, z], [0, lineY + 0.012, z]], rp.rFeed, { segments: 20, cornerRadius: 0.04 }));
   fixed("rps_feed_block", "remote_plasma_source", "aluminum_machined", block);
   fixed("rps_feed_lines", "remote_plasma_source", "stainless", mergeMeshData(feeds), { castShadow: false });
+  // mounting stand: the source sits on a base plate carried by four extruded posts that stand on the twin body top
+  // in the gap between the two lids (outside both lid circles), tied together at mid height
+  {
+    const plateT = 0.012;
+    const yTop = cy - sh / 2;
+    const yBase = T.twinBody.y1;
+    const px = sw / 2 + 0.02;
+    // posts at the mid-plane, outside both lid circles (lid radius plus bolt heads)
+    const pz = 0.025;
+    const post = 0.028;
+    const pieces: MeshData[] = [chamferedBox([2 * px + post, plateT, sd + 0.02], 0.002, [cx, yTop - plateT / 2, cz])];
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        pieces.push(chamferedBox([post, yTop - plateT - yBase, post], 0.003, [cx + sx * px, (yTop - plateT + yBase) / 2, cz + sz * pz]));
+        pieces.push(chamferedBox([post + 0.024, 0.008, post], 0.002, [cx + sx * px, yBase + 0.004, cz + sz * pz]));
+      }
+    }
+    for (const sz of [-1, 1]) pieces.push(chamferedBox([2 * px, 0.025, 0.02], 0.002, [cx, yBase + 0.2, cz + sz * pz]));
+    fixed("rps_stand", "remote_plasma_source", "aluminum_anodized", mergeMeshData(pieces), { castShadow: true });
+  }
 
   // ------------------------------------------------------------------ rear facility interface of the twin module
   const m = T.mod01;

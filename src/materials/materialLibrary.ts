@@ -65,11 +65,22 @@ export const MATERIAL_PRESETS: Record<Exclude<MaterialRef, "none" | "quartz">, M
   lamp_blue: { albedo: [0.08, 0.2, 0.6], metallic: 0, roughness: 0.18, environmentIntensity: 0.9 },
   signage: { albedo: [1, 1, 1], metallic: 0, roughness: 0.42, environmentIntensity: 0.8 },
   hmi_screen: { albedo: [0.02, 0.02, 0.025], metallic: 0, roughness: 0.12, environmentIntensity: 1.0 },
+  hmi_screen_producer: { albedo: [0.02, 0.02, 0.025], metallic: 0, roughness: 0.12, environmentIntensity: 1.0 },
+  hmi_screen_etch: { albedo: [0.02, 0.02, 0.025], metallic: 0, roughness: 0.12, environmentIntensity: 1.0 },
+  hmi_screen_clean: { albedo: [0.02, 0.02, 0.025], metallic: 0, roughness: 0.12, environmentIntensity: 1.0 },
+  // printed vinyl pipe marker (satin)
+  pipe_marker: { albedo: [1, 1, 1], metallic: 0, roughness: 0.48, environmentIntensity: 0.7 },
   wafer_front: { albedo: [0.2, 0.22, 0.46], metallic: 0.35, roughness: 0.16, specularAA: true, environmentIntensity: 0.45 },
 };
 
 const SIGNAGE_URL = "/textures/tool_signage.png";
-const HMI_URL = "/textures/hmi_mimic.png";
+const PIPE_MARKER_URL = "/textures/pipe_markers.png";
+const HMI_URLS: Partial<Record<MaterialRef, string>> = {
+  hmi_screen: "/textures/hmi_mimic.png",
+  hmi_screen_producer: "/textures/hmi_mimic_producer.png",
+  hmi_screen_etch: "/textures/hmi_mimic_etch.png",
+  hmi_screen_clean: "/textures/hmi_mimic_clean.png",
+};
 
 function capClass(ref: string): "metal" | "ceramic" | "polymer" | "plain" {
   if (/aluminum|stainless|steel|copper|nichrome/.test(ref)) return "metal";
@@ -250,8 +261,9 @@ export class MaterialLibrary {
       m.useAmbientOcclusionFromMetallicTextureRed = false;
     }
     if (p.environmentIntensity !== undefined) m.environmentIntensity = p.environmentIntensity;
-    if (ref === "hmi_screen") {
-      const tex = new Texture(HMI_URL, this.scene, { noMipmap: false, samplingMode: Texture.TRILINEAR_SAMPLINGMODE });
+    const hmiUrl = HMI_URLS[ref as MaterialRef];
+    if (hmiUrl) {
+      const tex = new Texture(hmiUrl, this.scene, { noMipmap: false, samplingMode: Texture.TRILINEAR_SAMPLINGMODE });
       tex.anisotropicFilteringLevel = 8;
       m.emissiveTexture = tex;
       m.emissiveColor = new Color3(1, 1, 1);
@@ -259,6 +271,12 @@ export class MaterialLibrary {
       m.clearCoat.isEnabled = true;
       m.clearCoat.intensity = 1;
       m.clearCoat.roughness = 0.03;
+    }
+    if (ref === "pipe_marker") {
+      const tex = new Texture(PIPE_MARKER_URL, this.scene, { noMipmap: false, samplingMode: Texture.TRILINEAR_SAMPLINGMODE });
+      tex.anisotropicFilteringLevel = 8;
+      m.albedoTexture = tex;
+      m.zOffset = -1;
     }
     if (ref === "signage") {
       // alpha-tested decal atlas shared with the Blender exteriors (generic signage, domain ids only)

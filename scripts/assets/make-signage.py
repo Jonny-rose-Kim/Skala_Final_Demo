@@ -9,6 +9,9 @@ Outputs:
   assets/source/textures/signage/tool_signage.png   2048 x 1024 RGBA decal atlas (alpha = decal shape)
   assets/source/textures/signage/tool_signage.json  atlas rectangles (pixels, top-left origin)
   public/textures/tool_signage.png                  runtime copy for the procedural front-end signage
+  assets/source/textures/signage/pipe_markers.png   2048 x 1024 wrap-around pipe ID markers (service name + flow arrows)
+  assets/source/textures/signage/pipe_markers.json  marker rectangles (pixels, top-left origin; "<key>_rev" = arrows reversed)
+  public/textures/pipe_markers.png                  runtime copy for the procedural pipe markers
 
 Content is generic fab signage: ISO 7010 style warning triangles (W012 electricity, W017 hot surface, W023
 corrosive), a lockout point tag, an EMO plate and utility line tags. Nameplates carry only the domain ids of
@@ -59,9 +62,9 @@ UTILITY = {
     "tag_chem": ("CHEMICAL", (210, 60, 40, 255)),
     "tag_drain": ("DRAIN", (110, 90, 70, 255)),
     "tag_proc_gas": ("PROCESS GAS", (230, 180, 20, 255)),
-    "tag_tmp_ctrl": ("TMP CONTROLLER", (70, 74, 82, 255)),
+    "tag_tmp_ctrl": ("TURBO PUMP CTRL", (70, 74, 82, 255)),
     "tag_esc_hv": ("ESC HV SUPPLY", (190, 40, 30, 255)),
-    "tag_temp_ctrl": ("TEMP CONTROLLER", (70, 74, 82, 255)),
+    "tag_temp_ctrl": ("CHUCK TEMP CTRL", (70, 74, 82, 255)),
 }
 
 
@@ -120,6 +123,79 @@ def hazard_label(img, rect, symbol, kr, en):
         d.rectangle((x0 + 16, yy, x1 - 16 - (k % 3) * 18, yy + 5), fill=(150, 150, 150, 255))
         yy += 14
         k += 1
+
+
+# pipe ID markers (wrap-around bands): text, background, ink. Colours follow the ANSI/ASME A13.1 scheme (yellow /
+# black flammable or toxic gas, orange / black corrosive, green / white water, blue / white compressed or inert gas,
+# gray / white user-defined vacuum and exhaust). Markers name the service only: no pressure, flow or chemistry value.
+MARKERS = {
+    "pm_proc_gas": ("PROCESS GAS", (250, 198, 0), INK),
+    "pm_foreline": ("FORELINE", (104, 110, 118), (255, 255, 255, 255)),
+    "pm_exhaust": ("EXHAUST", (104, 110, 118), (255, 255, 255, 255)),
+    "pm_acid_exh": ("ACID EXHAUST", (232, 119, 34), INK),
+    "pm_chem_drain": ("CHEM DRAIN", (232, 119, 34), INK),
+    "pm_chem": ("CHEMICAL", (232, 119, 34), INK),
+    "pm_diw": ("DI WATER", (0, 128, 72), (255, 255, 255, 255)),
+    "pm_he": ("He BACKSIDE", (0, 92, 170), (255, 255, 255, 255)),
+    "pm_n2": ("N2", (0, 92, 170), (255, 255, 255, 255)),
+    "pm_coolant_s": ("COOLANT SUPPLY", (0, 128, 72), (255, 255, 255, 255)),
+    "pm_coolant_r": ("COOLANT RETURN", (0, 128, 72), (255, 255, 255, 255)),
+    "pm_pcw_s": ("PCW SUPPLY", (0, 128, 72), (255, 255, 255, 255)),
+    "pm_pcw_r": ("PCW RETURN", (0, 128, 72), (255, 255, 255, 255)),
+    "pm_rps": ("CLEAN GAS", (250, 198, 0), INK),
+    "pm_ipa": ("IPA", (250, 198, 0), INK),
+}
+PM_W, PM_H, PM_TILE_W, PM_TILE_H, PM_PAD = 2048, 1024, 640, 80, 12
+
+
+def chevrons(d, x0, y0, y1, n, direction, ink):
+    """n filled chevrons starting at x0, pointing +x (direction 1) or -x (-1)."""
+    h = y1 - y0
+    w = h * 0.42
+    for k in range(n):
+        x = x0 + k * w * 1.1
+        if direction > 0:
+            pts = [(x, y0), (x + w * 0.45, y0), (x + w, (y0 + y1) / 2), (x + w * 0.45, y1), (x, y1), (x + w * 0.55, (y0 + y1) / 2)]
+        else:
+            pts = [(x + w, y0), (x + w * 0.55, y0), (x, (y0 + y1) / 2), (x + w * 0.55, y1), (x + w, y1), (x + w * 0.45, (y0 + y1) / 2)]
+        d.polygon(pts, fill=ink)
+    return n * w * 1.1
+
+
+def pipe_markers():
+    """Atlas of wrap-around pipe markers: each service in two variants, arrows along +u (key) and along -u
+    (key + "_rev"); the text always reads along +u, so the band is laid with u toward the reader's right."""
+    img = Image.new("RGBA", (PM_W, PM_H), (0, 0, 0, 255))
+    d = ImageDraw.Draw(img)
+    rects = {}
+    cols = PM_W // (PM_TILE_W + 2 * PM_PAD)
+    i = 0
+    for key, (txt, bg, ink) in MARKERS.items():
+        for rev in (False, True):
+            cx = i % cols
+            cy = i // cols
+            x0 = PM_PAD + cx * (PM_TILE_W + 2 * PM_PAD)
+            y0 = PM_PAD + cy * (PM_TILE_H + 2 * PM_PAD)
+            r = (x0, y0, x0 + PM_TILE_W, y0 + PM_TILE_H)
+            # background with a bleed margin of the same colour (mip levels never sample a neighbour)
+            d.rectangle((r[0] - PM_PAD, r[1] - PM_PAD, r[2] + PM_PAD, r[3] + PM_PAD), fill=bg + (255,))
+            # thin ink rules along both edges of the band
+            d.rectangle((r[0] - PM_PAD, r[1], r[2] + PM_PAD, r[1] + 3), fill=ink)
+            d.rectangle((r[0] - PM_PAD, r[3] - 4, r[2] + PM_PAD, r[3] - 1), fill=ink)
+            direction = -1 if rev else 1
+            cy0, cy1 = r[1] + 16, r[3] - 16
+            wl = chevrons(d, r[0] + 14, cy0, cy1, 2, direction, ink)
+            wr = chevrons(d, r[2] - 14 - (2 * (cy1 - cy0) * 0.42 * 1.1), cy0, cy1, 2, direction, ink)
+            fit_text(d, txt, FONT_BOLD, (r[0] + 14 + wl + 16, r[1] + 10, r[2] - 14 - wr - 16, r[3] - 10), ink, 52)
+            rects[key + ("_rev" if rev else "")] = r
+            i += 1
+    img.save(os.path.join(OUT, "pipe_markers.png"))
+    pub = os.path.join(REPO, "public", "textures")
+    os.makedirs(pub, exist_ok=True)
+    img.convert("RGB").save(os.path.join(pub, "pipe_markers.png"))
+    with open(os.path.join(OUT, "pipe_markers.json"), "w") as f:
+        json.dump({"size": [PM_W, PM_H], "bleed": PM_PAD, "rects": rects}, f, indent=1)
+    print(f"[make-signage] {len(rects)} pipe marker tiles -> {os.path.relpath(OUT, REPO)}/pipe_markers.png")
 
 
 def main():
@@ -184,6 +260,7 @@ def main():
     with open(os.path.join(OUT, "tool_signage.json"), "w") as f:
         json.dump({"size": [W, H], "rects": rects}, f, indent=1)
     print(f"[make-signage] {len(rects)} rects -> {os.path.relpath(OUT, REPO)}")
+    pipe_markers()
 
 
 if __name__ == "__main__":

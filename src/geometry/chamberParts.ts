@@ -33,6 +33,7 @@ import {
 } from "./meshlib";
 import { PartSink, equipmentUnitMeshes } from "./sharedParts";
 import { waferHalfProfiles } from "./waferParts";
+import { along, dir, pipeMarker } from "./pipeMarkers";
 import { buildProcessEnclosureParts, buildSlitGateValve, buildStationParts as buildHandlingStationParts, type ProcessEnclosureSpec } from "../equipment/handling/stationParts";
 
 export interface PartGeometry {
@@ -388,6 +389,8 @@ export function buildChamberParts(L: ChamberLayout, opts: { enclosure?: boolean 
       [gx, gy + gh / 2 - 0.002, gz],
     ];
     fixed("gas_line", "gas_line", "stainless", tubeAlongPath(linePath, L.rGasTube, { segments: 20, cornerRadius: 0.035 }), { cutaway: "keep", castShadow: false });
+    // pipe ID marker on the horizontal run (flow from the panel to the chamber inlet)
+    fixed("marker_gas_line", "gas_line", "pipe_marker", pipeMarker("pm_proc_gas", along(linePath[2], linePath[1], 0.35), dir(linePath[2], linePath[1]), L.rGasTube, { view: [0.6, 0.6, -0.5], length: 0.1 }), { cutaway: "keep", castShadow: false, pickable: false, lod: "fine" });
     // bulkhead fitting where the line leaves the gas panel top (hex body + nut), so the tube does not end on bare paint
     const panelTop = gy + gh / 2;
     fixed(

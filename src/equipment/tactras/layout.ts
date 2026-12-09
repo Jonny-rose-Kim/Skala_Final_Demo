@@ -223,5 +223,16 @@ export function validateTactrasConfig(cfg: TactrasConfig = TACTRAS_CONFIG): Vali
   const rs = cfg.peripherals.rf_generator_size;
   must(V.turboBottomY > rf[1] + rs[1] / 2 + 0.02 || Math.abs(rf[2]) - rs[2] / 2 > V.rInlet + 0.02, "turbo pump must clear the RF generator");
   must(Math.abs(cfg.utility_routing.drop_z) > V.rInlet + 0.05, "He / coolant drops must clear the turbo pump");
+  // floor-standing units: the generator stands on its 12 mm feet, the rack on 30 mm leveling feet; the bottom match
+  // stands on cross rails resting on the frame's lower braces (top = floor + 2 mm + 0.12 m + 0.4 leg)
+  const near = (a: number, b: number) => Math.abs(a - b) < 0.002;
+  must(near(rf[1] - rs[1] / 2 - 0.012, L.floorY), "RF generator must stand on the fab floor (12 mm feet)");
+  const pe = cfg.pm_electronics;
+  must(near(pe.rack_center[1] - pe.rack_size[1] / 2 - 0.03, L.floorY), "PM electronics rack must stand on the fab floor (30 mm leveling feet)");
+  const mc = cfg.peripherals.matching_network_center;
+  const ms = cfg.peripherals.matching_network_size;
+  must(near(mc[1] - ms[1] / 2, L.floorY + 0.002 + 0.12 + cfg.frame.leg_size * 0.4), "bottom match must stand on the rails at the frame's lower brace");
+  must(ms[0] / 2 < cfg.frame.leg_radius * Math.SQRT1_2 - cfg.frame.leg_size / 2 - 0.02 && ms[2] / 2 < cfg.frame.leg_radius * Math.SQRT1_2 - cfg.frame.leg_size / 2, "bottom match must fit between the frame legs");
+  must(mc[1] + ms[1] / 2 + 0.05 < L.floorBottomY - 0.16 - le.coolant_line_diameter, "bottom match must stay below the He / coolant line bends");
   return { errors, warnings };
 }

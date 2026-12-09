@@ -297,7 +297,8 @@
       "panel_thickness": 0.012,
       "frame_size": 0.04,
       "door_zone_depth": 0.08,
-      "nameplate": "np_producer_tool"
+      "nameplate": "np_producer_tool",
+      "hmi_screen": "hmi_screen_producer"
     },
     "atm_robot": {
       "axis_offset_from_back_wall": 0.38,

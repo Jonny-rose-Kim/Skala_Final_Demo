@@ -95,8 +95,13 @@ export type MaterialRef =
   | "lamp_blue"
   // signage decals from the shared atlas (public/textures/tool_signage.png), alpha-tested
   | "signage"
-  // static HMI mimic screen (emissive texture, illustrative; no values)
+  // static HMI mimic screens (emissive textures, illustrative; no values): generic / etch cluster / clean tool
   | "hmi_screen"
+  | "hmi_screen_producer"
+  | "hmi_screen_etch"
+  | "hmi_screen_clean"
+  // wrap-around pipe ID markers (public/textures/pipe_markers.png): service name and flow arrows only
+  | "pipe_marker"
   | "none";
 
 /** How the cutaway sector treats a component. */

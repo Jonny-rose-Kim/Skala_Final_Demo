@@ -26,6 +26,7 @@ import type { EnvironmentSettings } from "../presentation/store";
 import { FabOverhead, type DecorVehicleSource, type OverheadConfig } from "./fabOverhead";
 import { FabZones, type ZonesConfig } from "./fabZones";
 import { signageQuad } from "../geometry/signage";
+import { pipeMarker } from "../geometry/pipeMarkers";
 
 /** Optional sections of the newer bay configs (v2.1: square ceiling modules with a light rule, nodes, dome cameras;
  * overhead AMHS scenery). */
@@ -366,6 +367,18 @@ export class FabEnvironment {
     const cables: MeshData[] = [];
     const gas: MeshData[] = [];
     const exhaust: MeshData[] = [];
+    // pipe ID markers (service + flow arrows): along the headers every 3 m and on each drop at eye height. They name
+    // the service only (no pressure, flow or chemistry value); read from the aisle, below and in front of the chase
+    const markers: MeshData[] = [];
+    const markerView: Vec3 = [-1, -0.6, 0];
+    const headerKeys = ["pm_pcw_s", "pm_n2", "pm_pcw_r"] as const;
+    for (let z = tz0 + 1.0; z < tz1 - 0.5; z += 3.0) {
+      u.pipes.x.forEach((x, i) => {
+        const key = headerKeys[i % headerKeys.length];
+        markers.push(pipeMarker(key, [x, pipeY, z + i * 0.25], [0, 0, key === "pm_pcw_r" ? -1 : 1], u.pipes.radius, { view: markerView, length: 0.12 }));
+      });
+      if (z + 1.2 < tz1 - 0.5) markers.push(pipeMarker("pm_exhaust", [u.duct.x, ductY, z + 1.2], [0, 0, -1], u.duct.radius, { view: markerView, length: 0.8 }));
+    }
     for (const d of drops) {
       const [cx, cyy, cz] = d.center;
       const [nx, , nz] = d.normal;
@@ -387,11 +400,14 @@ export class FabEnvironment {
         const routeY = hy - 0.12 - 0.05 * k;
         const path: Vec3[] = [[hx, hy, oz], [hx, routeY, oz], [ox, routeY, oz], [ox, ey, oz], [ex, ey, ez]];
         out.push(tubeAlongPath(path, r, { segments: 12, cornerRadius: Math.min(0.12, 4 * r) }));
+        // gas drop: supply flowing down to the plate; exhaust drop: drawn up from the plate to the duct
+        if (k > 0 && routeY - ey > 0.8) markers.push(pipeMarker(k === 1 ? "pm_n2" : "pm_exhaust", [ox, ey + 0.45 + 0.08 * k, oz], [0, k === 1 ? -1 : 1, 0], r, { view: [-nx, 0.2, -nz], length: k === 1 ? 0.1 : 0.16 }));
       });
     }
     if (cables.length) this.add(this.utilities, "env.util.drops.cable", mergeMeshData(cables), materials.get("rubber_membrane"));
     if (gas.length) this.add(this.utilities, "env.util.drops.gas", mergeMeshData(gas), materials.get("stainless"));
     if (exhaust.length) this.add(this.utilities, "env.util.drops.exhaust", mergeMeshData(exhaust), materials.get("aluminum_anodized"));
+    if (markers.length) this.add(this.utilities, "env.util.pipe_markers", mergeMeshData(markers), materials.get("pipe_marker"));
     // ---------------------------------------------------------------- overhead AMHS scenery (v2.1)
     if (cfg.overhead) {
       this.overhead = new FabOverhead(scene, this.root, floorY, this.ceilingY, cfg.overhead, decorVehicle);

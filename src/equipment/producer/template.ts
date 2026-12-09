@@ -160,7 +160,7 @@ function toolComponents(L: ProducerLayout): ComponentDef<ProducerLayout>[] {
       kind: "gas",
       assembly: "twin_module",
       parentAssetId: "mod01_enclosure",
-      description: "두 cell이 같이 쓰는 원격 플라즈마 세정원과 중앙 gas feed block. 세정 gas를 두 cell의 gas inlet으로 보내는 경로만 표현하고, 세정 순서나 시간은 정하지 않았다.",
+      description: "두 cell이 같이 쓰는 원격 플라즈마 세정원과 중앙 gas feed block. 세정원은 두 lid 사이 twin body 위에 선 4기둥 받침대에 얹혀 있다(받침대 형상은 가정). 세정 gas를 두 cell의 gas inlet으로 보내는 경로만 표현하고, 세정 순서나 시간은 정하지 않았다.",
       materialRef: "painted_housing",
       materialNote: "Painted housing (가정)",
       selectable: true,

@@ -8,7 +8,7 @@
 import rawConfig from "../../../config/geometry/cellesta-i-md-v1.json";
 import { DEG, type ValidationReport, type Vec3Tuple } from "../../config/geometry";
 import { FOUP_INTERFACE } from "../handling/foupInterface";
-import type { FoupInterface } from "../handling/stationLayout";
+import type { EfemFasciaConfig, EfemHmiScreen, FoupInterface } from "../handling/stationLayout";
 import { scaraSwingRadius, type ScaraGeom } from "../handling/scara";
 
 interface RobotCfg {
@@ -54,7 +54,7 @@ export interface CellestaConfig {
     backside_nozzle: { note: string; tube_radius: number; bore_radius: number; tip_y: number };
   };
   front_end: {
-    efem: { x_back: number; depth: number; center_z: number; width: number; height_above_floor: number; ffu_height: number; panel_thickness: number; frame_size: number; door_zone_depth: number; nameplate?: string };
+    efem: { x_back: number; depth: number; center_z: number; width: number; height_above_floor: number; ffu_height: number; panel_thickness: number; frame_size: number; door_zone_depth: number; nameplate?: string; hmi_screen?: EfemHmiScreen; fascia?: EfemFasciaConfig };
     load_port: { deck_depth: number; deck_width: number; deck_height_above_floor: number; deck_thickness: number; dock_stroke: number; door_gap: number; opening_width: number; opening_height: number; opening_bottom_above_deck: number; door_pull: number; door_lower: number; door_plate_thickness: number };
     load_ports_z: number[];
     active_load_port_index: number;

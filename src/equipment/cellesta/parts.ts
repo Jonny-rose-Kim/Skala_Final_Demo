@@ -12,6 +12,7 @@ import { azimuthKept, type PartGeometry } from "../../geometry/chamberParts";
 import { chamferedBox, circleProfile, mergeMeshData, rectProfile, revolveProfile, rotateYMeshData, slabWithHoles, translateMeshData, tubeAlongPath, type MeshData, type SectionBox, type Vec2, type Vec3 } from "../../geometry/meshlib";
 import { PartSink, chamfRect, type Mat } from "../../geometry/sharedParts";
 import { waferHalfMeshes, waferHalfProfiles } from "../../geometry/waferParts";
+import { along, dir, pipeMarker, type PipeMarkerKey } from "../../geometry/pipeMarkers";
 import { buildScaraRobotParts } from "../handling/robotParts";
 import { EFEM_FLOOR_RAISE, StationGeom, buildEfemParts } from "../handling/stationParts";
 import { armAngle, type CellestaLayout } from "./layout";
@@ -43,6 +44,8 @@ export function buildCellestaParts(L: CellestaLayout): PartGeometry[] {
     windowY: [fy + 0.9, fy + 1.6],
     loadPort: { ...L.loadPort, couplingPads: L.foup.couplingPads },
     nameplate: fe.efem.nameplate,
+    hmiScreen: fe.efem.hmi_screen,
+    fascia: fe.efem.fascia,
   });
   buildScaraRobotParts(sink, atmSpec(L));
   buildScaraRobotParts(sink, trSpec(L));
@@ -305,10 +308,18 @@ export function buildCellestaParts(L: CellestaLayout): PartGeometry[] {
     // three supply lines (chemical / UPW / IPA) from the manifold up the arm column (colours come from materials only)
     const pv = pm.arm.pivot;
     const lines: [string, Mat, number][] = [["supply_chemical", "polymer_gray", -0.02], ["supply_upw", "polymer_white", 0], ["supply_ipa", "stainless", 0.02]];
-    for (const [asset, mat, off] of lines) {
-      const tube = tubeAlongPath([[sup.manifold_center[0], sup.manifold_center[1] + sup.manifold_size[1] / 2, sup.manifold_center[2] + off], [sup.manifold_center[0], pm.cup.bottom_y - 0.02, sup.manifold_center[2] + off], [pv[0] + 0.03, pm.cup.bottom_y - 0.02, pv[2] + off], [pv[0] + 0.03, pm.arm.arm_height - 0.02, pv[2] + off]] as Vec3[], 0.005, { segments: 10, cornerRadius: 0.03 });
+    // pipe ID markers (service + flow arrows), read from the corridor / cutaway side
+    const VIEW: Vec3 = [-0.5, 0.3, -0.8];
+    const marker = (key: string, assetId: string, mk: PipeMarkerKey, c: Vec3, flow: Vec3, r: number, cut: "keep" | "hide", length?: number) =>
+      sink.fixed(key, assetId, "pipe_marker", pipeMarker(mk, c, flow, r, { view: VIEW, length }), { cutaway: cut === "keep" ? "keep" : "hide-in-sector", azimuth: cut === "keep" ? undefined : Math.atan2(c[2], c[0]), pickable: false, castShadow: false, lod: "fine" });
+    const supplyKeys: Record<string, PipeMarkerKey> = { supply_chemical: "pm_chem", supply_upw: "pm_diw", supply_ipa: "pm_ipa" };
+    lines.forEach(([asset, mat, off], i) => {
+      const path = [[sup.manifold_center[0], sup.manifold_center[1] + sup.manifold_size[1] / 2, sup.manifold_center[2] + off], [sup.manifold_center[0], pm.cup.bottom_y - 0.02, sup.manifold_center[2] + off], [pv[0] + 0.03, pm.cup.bottom_y - 0.02, pv[2] + off], [pv[0] + 0.03, pm.arm.arm_height - 0.02, pv[2] + off]] as Vec3[];
+      const tube = tubeAlongPath(path, 0.005, { segments: 10, cornerRadius: 0.03 });
       sink.fixed(asset, asset, mat, tube, { cutaway: "keep", castShadow: false });
-    }
+      // markers staggered along the vertical run from the manifold (flow toward the arm)
+      marker(`marker_${asset}`, asset, supplyKeys[asset], along(path[0], path[1], 0.35 + 0.15 * i), dir(path[0], path[1]), 0.005, "keep", 0.07);
+    });
     // drains from the two collection channels and the cup exhaust
     const dr = pm.drain;
     // each drain drops straight through the raised floor to the subfab drain header (not drawn), with a union
@@ -325,6 +336,7 @@ export function buildCellestaParts(L: CellestaLayout): PartGeometry[] {
         translateMeshData(revolveProfile(chamfRect(0, pipeR + 0.014, L.floorY, L.floorY + 0.01, 0.002), { segments: 20 }), x, 0, dr.z),
       ]);
       sink.clipped(asset, asset, "polymer_gray", tube, null, { castShadow: false });
+      marker(`marker_${asset}`, asset, "pm_chem_drain", [x, (uY0 + L.floorY) / 2 + (asset === "drain_inner" ? 0.04 : 0), dr.z], [0, -1, 0], pipeR, "hide", 0.09);
     }
     const ex = pm.exhaust;
     sink.clipped("exhaust_duct", "cup_exhaust", "polymer_white", tubeAlongPath([[ex.x, pm.cup.bottom_y - 0.002, ex.z], [ex.x, pm.cup.bottom_y - ex.run_drop, ex.z], [pm.box.x1 - 0.06, pm.cup.bottom_y - ex.run_drop, ex.z], [pm.box.x1 - 0.06, pm.box.top_y - 0.05, ex.z]] as Vec3[], ex.duct_radius, { segments: 20, cornerRadius: 0.06 }), null, { castShadow: false });
@@ -374,6 +386,16 @@ export function buildCellestaParts(L: CellestaLayout): PartGeometry[] {
     // recycle return line toward the rear chemical cabinet (interface only)
     const rec = tubeAlongPath([[dr.outer_x + 0.3, L.floorY + 0.12, dr.z], [L.tool.chemical_cabinet.x0 + 0.02, L.floorY + 0.12, dr.z]] as Vec3[], 0.016, { segments: 12 });
     sink.fixed("recycle_return", "chemical_recycle_interface", "polymer_gray", rec, { cutaway: "keep", castShadow: false });
+    {
+      const a: Vec3 = [dr.outer_x + 0.3, L.floorY + 0.12, dr.z];
+      const b: Vec3 = [L.tool.chemical_cabinet.x0 + 0.02, L.floorY + 0.12, dr.z];
+      marker("marker_recycle_return", "chemical_recycle_interface", "pm_chem", along(a, b, 0.3), dir(a, b), 0.016, "keep", 0.16);
+    }
+    // acid exhaust: marker on the riser from the duct run up to the enclosure exhaust collar (flow up)
+    {
+      const runY = pm.cup.bottom_y - ex.run_drop;
+      marker("marker_exhaust_duct", "cup_exhaust", "pm_acid_exh", [pm.box.x1 - 0.06, runY + 0.06 + 0.16, ex.z], [0, 1, 0], ex.duct_radius, "hide", 0.16);
+    }
     void DEG;
   }
   // facility interface on the rear chemical cabinet

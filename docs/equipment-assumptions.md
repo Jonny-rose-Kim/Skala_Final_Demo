@@ -146,6 +146,31 @@ Front end는 새로 만들었다. 이전에는 wafer가 FOUP slot에서 load cup
 - **Producer RPS:** 측면에 겹쳐 그려 얇은 판처럼 보이던 fin 7장을 지웠다.
 - **CELLESTA 대비:** Cup 벽과 chuck은 흰 수지, guide는 회색 수지, chamber 벽과 deck은 짙은 도장이다. 재질 선택은 대비를 위한 가정이다.
 
+**2026-12-09 남은 지적 정리 (4차 검토의 (b) 항목):**
+- **Tactras 하부 RF feed (`tactras-oxide-rie-1.2.0`):**
+  - Column 아래를 bottom cover로 닫았다. He와 냉각수 line은 cover를 지나 축에서 비켜난 위치(He x 0.045 m, 냉각수 (0.04, -0.04)·(0.075, 0))에서 -Z로 꺾인다. 이전에는 냉각수 line이 축 근처를 가로질렀다.
+  - RF feed는 동축이다. Copper rod(Ø30 mm)가 PTFE sleeve 안에 있고, base 아래 clamp로 고정된다. Cover 아래에는 접지 feed tube가 match 상단 출력 feedthrough(PTFE boss, 접지 flange)까지 감싼다. 모두 sector 부품이라 단면에 rod, sleeve, shield가 hatch로 보인다. 이전에는 잘린 면 cap이 없는 rod가 두 가닥 구리선처럼 보였다.
+  - 구성은 대표 가정이다. 실제 TEL 하부 feed의 치수나 sleeve 재질을 확인한 것이 아니다.
+- **바닥에 서는 장치:**
+  - Bottom match(0.26 × 0.20 × 0.24 m)는 frame 하부 brace 위에 놓인 rail 두 개에 서고, 모서리 고정 clip이 있다. 중심 높이는 -0.612 m(이전 -0.52 m, 공중)다. Generator coax는 frame 바깥으로 올라와 match 측면 connector로 들어간다.
+  - RF generator 중심을 -0.748 m로 내려 12 mm foot가 바닥(-0.85 m)에 닿는다(이전 4.4 cm 떠 있음).
+  - PM 전장 rack 중심을 -0.42 m로 내리고 30 mm leveling foot 4개를 달았다(이전 8.6 cm 떠 있음).
+  - `validateTactrasConfig`가 세 장치의 바닥·rail 접촉, match가 frame 다리 사이와 He·냉각수 꺾임 아래에 들어가는지 검사한다.
+  - He, 냉각수, foreline이 바닥을 지나는 곳에 관통 collar를 달았고, 관은 바닥 아래로 이어진다.
+- **Producer RPS 받침대:** 세정원은 두 lid 사이 twin body 윗면에 선 4기둥 받침대(받침판, 중간 tie, 발판) 위에 있다. 기둥은 두 lid 원(반지름 0.335 m)과 bolt head 밖에 선다. 이전에는 feed block 위 짧은 관 하나에 얹혀 있었다. 받침대 형상은 가정이다.
+- **배관 ID 마커:** Wrap-around 띠(`src/geometry/pipeMarkers.ts`, atlas `pipe_markers.png`)에 배관 이름과 흐름 화살표만 쓴다. 압력, 유량, 화학 조성 값은 없다. 색은 ANSI/ASME A13.1 구분을 따른다: 노랑·검정은 공정 gas와 IPA, 주황·검정은 부식성 배기·약액·drain, 초록·흰색은 물(냉각수, PCW, DIW), 파랑·흰색은 He·N2, 회색·흰색은 foreline·일반 배기다. 붙인 곳은 아래와 같다.
+  - Producer: 공정 gas line, cell B 분기, 공통 foreline
+  - Tactras: 공정 gas line, foreline, He, 냉각수 공급·회수
+  - CELLESTA: drain 두 개, 산 배기 riser, 약액·DIW·IPA 공급선, 약액 recycle line
+  - 공통: transfer chamber 배기 line
+  - Bay utility chase: PCW 공급·회수와 N2 header, 배기 duct(3 m 간격), 장비별 N2·배기 drop
+- **장비 정면 구분:** 같은 EFEM 생성기를 쓰는 세 장비 정면을 달리했다.
+  - HMI 정적 배치도가 장비마다 다르다: PRODUCER-01은 twin module A/B 세 개, ETCH-01은 직사각 cluster(LL 두 개, 선형 transfer, PM-01~05), CLEAN-01은 indexer, pass station, PM 5단, 약액 공급.
+  - ETCH-01 EFEM 정면 위에 짙은 header 띠(0.2 m)와 0.6 m 명판을 달았다. CLEAN-01은 회색 띠(0.18 m)와 0.52 m 명판이다. PRODUCER-01은 흰 벽에 0.34 m 명판 그대로다.
+  - 띠 색과 명판 크기는 장비를 구분하려는 가정이다. OEM의 실제 외관을 따르지 않았고 logo도 없다.
+- **HMI arm:** 벽 고정판, 각관 arm, pivot 기둥과 hub로 화면 하우징을 받친다. 이전 관은 화면에 닿지 않고 2 cm 아래에서 끝나 J자 케이블처럼 보였다.
+- **Rack 라벨:** "TMP CONTROLLER"와 "TEMP CONTROLLER"가 헷갈려서 "TURBO PUMP CTRL", "CHUCK TEMP CTRL"로 바꿨다.
+
 **CLW-08v2 기반 (`clw08v2-oht-v1.json`):**
 - 기존 OHT 기구를 쓰고, rail은 z -7.0에서 5.8 m까지다.
 - 차체와 carrier bay end wall은 GLB다.
