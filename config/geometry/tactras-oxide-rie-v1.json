@@ -1,6 +1,6 @@
 {
   "$schema_id": "pecvd-twin.geometry/tactras-oxide-rie/1",
-  "geometry_revision": "tactras-oxide-rie-1.0.0",
+  "geometry_revision": "tactras-oxide-rie-1.2.0",
   "template_id": "tactras_oxide_ccp_rie_300",
   "title": "Tactras based rectangular-cluster etch tool: representative oxide CCP-RIE process module PM-01",
   "source": {
@@ -156,7 +156,7 @@
     ],
     "rf_generator_center": [
       0.62,
-      -0.7,
+      -0.748,
       -0.35
     ],
     "matching_network_size": [
@@ -166,7 +166,7 @@
     ],
     "matching_network_center": [
       0.0,
-      -0.52,
+      -0.612,
       0.0
     ],
     "gas_box_size": [
@@ -255,7 +255,14 @@
       "ffu_height": 0.18,
       "panel_thickness": 0.012,
       "frame_size": 0.04,
-      "door_zone_depth": 0.08
+      "door_zone_depth": 0.08,
+      "nameplate": "np_etch_tool",
+      "hmi_screen": "hmi_screen_etch",
+      "fascia": {
+        "material": "painted_dark",
+        "height": 0.2,
+        "nameplate_width": 0.6
+      }
     },
     "atm_robot": {
       "axis_offset_from_back_wall": 0.38,
@@ -389,5 +396,41 @@
       0.505,
       -0.505
     ]
+  },
+  "vacuum_stack": {
+    "note": "Pump-out below the exhaust plate, then a pendulum-type pressure control (APC) gate valve and a turbomolecular pump hung below it, backed by a foreline to the subfab. TEL patents US7951262 / US6423242 describe an exhaust plate in the annulus around the chuck and a turbo pump fed from a bottom exhaust; the side-wall port with an elbow down to an offset turbo used here is this project's own representative topology (the floor stays a revolved part). APC type, pump size and stack position are design assumptions; per-chamber turbo controllers appear in public used-tool listings.",
+    "apc_thickness": 0.07,
+    "apc_body_height": 0.26,
+    "apc_body_width": 0.42,
+    "apc_housing_offset_z": 0.08,
+    "elbow_run": 0.18,
+    "turbo_top_gap": 0.07,
+    "turbo_inlet_flange_diameter": 0.32,
+    "turbo_body_diameter": 0.26,
+    "turbo_height": 0.28,
+    "foreline_diameter": 0.05,
+    "backing_valve_size": [
+      0.12,
+      0.07,
+      0.12
+    ]
+  },
+  "utility_routing": {
+    "note": "Backside He and coolant lines leave the column through its bottom cover, run toward -Z clear of the coaxial RF feed on the axis and drop to the subfab beside the RF generator (representative routing).",
+    "drop_z": -0.46
+  },
+  "pm_electronics": {
+    "note": "Per-chamber electrical units seen in public used-tool listings (turbo controller, ESC high-voltage supply, heater / temperature controller). The listed DC power supply serves an upper-electrode DC superposition that this grounded-upper-electrode configuration does not have, so it is not drawn. Rack position and box sizes are representative; no voltage or setpoint is modelled. The rack stands on leveling feet on the raised floor.",
+    "rack_center": [
+      0.72,
+      -0.42,
+      0.42
+    ],
+    "rack_size": [
+      0.36,
+      0.8,
+      0.26
+    ],
+    "unit_count": 3
   }
 }

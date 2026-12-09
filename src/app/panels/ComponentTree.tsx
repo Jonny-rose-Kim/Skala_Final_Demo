@@ -42,8 +42,8 @@ export function ComponentTree() {
             <ChevronsLeft className="h-4 w-4" aria-hidden />
           </button>
         </div>
-        <div className="mb-2 truncate text-meta text-ink-muted" title={activeInstanceId}>
-          {activeInstanceId}
+        <div className="mb-2 line-clamp-2 text-meta text-ink-muted" title={bundle ? `${activeInstanceId} · ${bundle.template.displayName}` : activeInstanceId}>
+          <span className="font-medium text-ink">{activeInstanceId}</span>
           {bundle ? <span className="text-ink-muted"> · {bundle.template.displayName}</span> : null}
         </div>
         <label className="flex h-9 items-center gap-2 rounded border border-control bg-canvas px-2 pointer-coarse:h-11">
@@ -82,7 +82,7 @@ export function ComponentTree() {
                       data-testid={`tree-item-${c.assetId}`}
                       data-selected={isSel ? "true" : "false"}
                     >
-                      <button type="button" className={`min-h-8 flex-1 truncate py-1 text-left text-body pointer-coarse:min-h-11 ${isHidden ? "text-ink-muted line-through" : ""}`} onClick={() => select(c.assetId)} title={`${c.name}\n${c.description}`}>
+                      <button type="button" className={`min-h-8 flex-1 line-clamp-2 break-words py-1 text-left text-body leading-tight pointer-coarse:min-h-11 ${isHidden ? "text-ink-muted line-through" : ""}`} onClick={() => select(c.assetId)} title={`${c.name}\n${c.description}`}>
                         {c.name}
                       </button>
                       {!isEffect && (

@@ -71,8 +71,21 @@ export function chamferedBox(size: Vec3, chamfer: number, center: Vec3 = [0, 0, 
   const hy = h / 2;
   const hz = d / 2;
   // Build as the convex hull of a chamfered box via explicit faces: 6 main faces, 12 edge faces, 8 corner triangles.
+  // UVs: planar projection in metres along the face's dominant normal axis, so a tiled detail map keeps its scale
+  // on every face (a single (x + z, y) projection collapses v on the top and bottom faces into streaks).
+  const uvOf = (q: Vec3, n: Vec3): Vec2 => {
+    const ax = Math.abs(n[0]);
+    const ay = Math.abs(n[1]);
+    const az = Math.abs(n[2]);
+    if (ay > ax && ay > az) return [q[0] * uvScale, q[2] * uvScale];
+    if (ax >= az) return [q[2] * uvScale, q[1] * uvScale];
+    return [q[0] * uvScale, q[1] * uvScale];
+  };
   const face = (pts: Vec3[], n: Vec3) => {
-    const idx = pts.map((p) => pushVertex(md, [p[0] + center[0], p[1] + center[1], p[2] + center[2]], n, [(p[0] + p[2]) * uvScale, p[1] * uvScale]));
+    const idx = pts.map((p) => {
+      const q: Vec3 = [p[0] + center[0], p[1] + center[1], p[2] + center[2]];
+      return pushVertex(md, q, n, uvOf(q, n));
+    });
     for (let i = 1; i + 1 < idx.length; i++) pushTriangleFacing(md, idx[0], idx[i], idx[i + 1], n);
   };
   // main faces (inset by c)

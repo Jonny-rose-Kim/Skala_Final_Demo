@@ -8,6 +8,7 @@ export function toVertexData(md: MeshData): VertexData {
   vd.positions = new Float32Array(md.positions);
   vd.normals = new Float32Array(md.normals);
   vd.uvs = new Float32Array(md.uvs);
+  if (md.uvs2 && md.uvs2.length === md.uvs.length) vd.uvs2 = new Float32Array(md.uvs2);
   vd.indices = md.indices.length > 65535 || md.positions.length / 3 > 65535 ? new Uint32Array(md.indices) : new Uint16Array(md.indices);
   return vd;
 }

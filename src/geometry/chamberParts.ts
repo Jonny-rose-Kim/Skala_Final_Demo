@@ -31,8 +31,9 @@ import {
   type Vec2,
   type Vec3,
 } from "./meshlib";
-import { PartSink } from "./sharedParts";
+import { PartSink, equipmentUnitMeshes } from "./sharedParts";
 import { waferHalfProfiles } from "./waferParts";
+import { along, dir, pipeMarker } from "./pipeMarkers";
 import { buildProcessEnclosureParts, buildSlitGateValve, buildStationParts as buildHandlingStationParts, type ProcessEnclosureSpec } from "../equipment/handling/stationParts";
 
 export interface PartGeometry {
@@ -73,7 +74,11 @@ export interface PartGeometry {
   /** Material supplied by an imported GLB (Babylon Material); used instead of the library material `materialRef`. */
   glbMaterial?: object;
   sectorDependent: boolean;
+  /** Signal-tower lens of the equipment (lit from the scripted preview status, illustrative). */
+  signal?: SignalLamp;
 }
+
+export type SignalLamp = "red" | "amber" | "green" | "blue";
 
 export function spokeRanges(slots: number, solidFraction: number, phase = 0): AngularInterval[] {
   const out: AngularInterval[] = [];
@@ -367,7 +372,11 @@ export function buildChamberParts(L: ChamberLayout, opts: { enclosure?: boolean 
     const mfcBlock = (i: number) => chamferedBox(L.mfcBlocks.size, 0.002, L.mfcBlocks.centers[i]);
     const mfcSlots: MeshData[] = [];
     for (let i = 1; i < L.mfcBlocks.centers.length; i++) mfcSlots.push(mfcBlock(i));
-    const bracket = chamferedBox([0.06, 0.03, gz - gd / 2 - L.rOuter + 0.03], 0.002, [0, gy, (gz - gd / 2 + L.rOuter - 0.03) / 2]);
+    // bracket from the chamber wall to the panel (panel beside the chamber along Z, or behind it along X)
+    const bracket =
+      Math.abs(gz) >= Math.abs(gx)
+        ? chamferedBox([0.06, 0.03, gz - gd / 2 - L.rOuter + 0.03], 0.002, [gx, gy, (gz - gd / 2 + L.rOuter - 0.03) / 2])
+        : chamferedBox([gx - gw / 2 - L.rOuter + 0.03, 0.03, 0.06], 0.002, [(gx - gw / 2 + L.rOuter - 0.03) / 2, gy, gz]);
     fixed("gas_panel", "gas_panel", "painted_housing", mergeMeshData([panel, inset, bracket]), { cutaway: "keep" });
     if (mfcSlots.length) fixed("gas_panel_mfc_slots", "gas_panel", "stainless", mergeMeshData(mfcSlots), { cutaway: "keep", pickable: true });
     fixed("mfc_01", "mfc_01", "stainless", mfcBlock(0), { cutaway: "keep", pickable: true });
@@ -376,10 +385,24 @@ export function buildChamberParts(L: ChamberLayout, opts: { enclosure?: boolean 
     const linePath: Vec3[] = [
       [0, topY + 0.004, 0],
       [0, topY + 0.06, 0],
-      [0, topY + 0.06, gz],
-      [0, gy + gh / 2 - 0.002, gz],
+      [gx, topY + 0.06, gz],
+      [gx, gy + gh / 2 - 0.002, gz],
     ];
     fixed("gas_line", "gas_line", "stainless", tubeAlongPath(linePath, L.rGasTube, { segments: 20, cornerRadius: 0.035 }), { cutaway: "keep", castShadow: false });
+    // pipe ID marker on the horizontal run (flow from the panel to the chamber inlet)
+    fixed("marker_gas_line", "gas_line", "pipe_marker", pipeMarker("pm_proc_gas", along(linePath[2], linePath[1], 0.35), dir(linePath[2], linePath[1]), L.rGasTube, { view: [0.6, 0.6, -0.5], length: 0.1 }), { cutaway: "keep", castShadow: false, pickable: false, lod: "fine" });
+    // bulkhead fitting where the line leaves the gas panel top (hex body + nut), so the tube does not end on bare paint
+    const panelTop = gy + gh / 2;
+    fixed(
+      "gas_line_bulkhead",
+      "gas_line",
+      "stainless",
+      mergeMeshData([
+        translateMeshData(revolveProfile(chamfRect(0, L.rGasTube + 0.008, panelTop - 0.002, panelTop + 0.008, 0.0015), { segments: 6 }), gx, 0, gz),
+        translateMeshData(revolveProfile(chamfRect(0, L.rGasTube + 0.005, panelTop + 0.008, panelTop + 0.022, 0.0015), { segments: 6 }), gx, 0, gz),
+      ]),
+      { cutaway: "keep", castShadow: false, pickable: false, lod: "fine" },
+    );
 
     // Inlet: feed tube (hollow) from the plenum ceiling to the fitting, ceramic isolator section, VCR fitting nut.
     const gi = cfg.ports.gas_inlet;
@@ -499,16 +522,37 @@ export function buildChamberParts(L: ChamberLayout, opts: { enclosure?: boolean 
 
     const [gw, gh, gd] = mn.rf_generator_size;
     const [gx, gy, gz] = mn.rf_generator_center;
-    const gen = chamferedBox([gw, gh, gd], 0.006, [gx, gy, gz]);
-    const genFace = chamferedBox([0.004, gh - 0.03, gd - 0.03], 0.001, [gx - gw / 2 - 0.001, gy, gz]);
-    const coaxPath: Vec3[] = [
-      [gx - 0.1, gy + gh / 2, gz],
-      [gx - 0.1, my + 0.03, gz],
-      [mx + mw / 2 + 0.03, my + 0.03, gz],
-    ];
-    const coax = tubeAlongPath(coaxPath, 0.009, { segments: 16, cornerRadius: 0.05 });
-    fixed("rf_generator", "rf_generator", "painted_housing", mergeMeshData([gen, genFace]), { cutaway: "keep" });
-    fixed("rf_coax", "rf_generator", "dark_steel", coax, { cutaway: "keep", castShadow: false, hideWhenExploded: true });
+    const unit = equipmentUnitMeshes([gw, gh, gd], [gx, gy, gz], "-x");
+    // flexible coax: a slack S bend above the generator, then up to the match (a straight run reads as a pole)
+    const genTop = gy + gh / 2;
+    const rise = my + 0.03 - genTop;
+    const sway = Math.sign(mx - gx) * Math.min(0.09, Math.abs(mx - gx) * 0.25);
+    const coaxPath: Vec3[] =
+      rise > 0.5
+        ? [
+            [gx - 0.1, genTop, gz],
+            [gx - 0.1, genTop + 0.12, gz],
+            [gx - 0.1 + sway, genTop + 0.3, gz + 0.05],
+            [gx - 0.1 + sway, my - 0.2, gz + 0.05],
+            [gx - 0.1, my + 0.03, gz],
+            [mx + mw / 2 + 0.03, my + 0.03, gz],
+          ]
+        : [
+            [gx - 0.1, genTop, gz],
+            [gx - 0.1, my + 0.03, gz],
+            [mx + mw / 2 + 0.03, my + 0.03, gz],
+          ];
+    const coax = tubeAlongPath(coaxPath, 0.010, { segments: 16, cornerRadius: 0.06 });
+    fixed("rf_generator", "rf_generator", "painted_housing", unit.body, { cutaway: "keep" });
+    fixed("rf_generator_panel", "rf_generator", "painted_dark", unit.dark, { cutaway: "keep", castShadow: false });
+    fixed("rf_generator_hardware", "rf_generator", "stainless", unit.metal, { cutaway: "keep", castShadow: false, lod: "fine" });
+    // N-type connector boots at both cable ends (generator top, match side)
+    const boots = mergeMeshData([
+      translateMeshData(revolveProfile(chamfRect(0, 0.016, gy + gh / 2, gy + gh / 2 + 0.04, 0.003), { segments: 20 }), gx - 0.1, 0, gz),
+      translateMeshData(toRadialFrame(revolveProfile(chamfRect(0, 0.016, 0, 0.035, 0.003), { segments: 20 }), 0, my + 0.03), mx + mw / 2, 0, gz),
+    ]);
+    fixed("rf_coax", "rf_generator", "dark_steel", mergeMeshData([coax]), { cutaway: "keep", castShadow: false, hideWhenExploded: true });
+    fixed("rf_coax_boots", "rf_generator", "stainless", boots, { cutaway: "keep", castShadow: false, hideWhenExploded: true, lod: "fine" });
   }
 
   // ------------------------------------------------------------------ wafer support

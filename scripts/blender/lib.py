@@ -175,6 +175,8 @@ def palette():
         "paint_offwhite": material("paint_offwhite", (0.80, 0.81, 0.80), 0.0, 0.42, detail="paint", normal_strength=0.12, tex_scale=2.0),
         "paint_lightgray": material("paint_lightgray", (0.62, 0.64, 0.65), 0.0, 0.45, detail="paint", normal_strength=0.12, tex_scale=2.0),
         "paint_graphite": material("paint_graphite", (0.11, 0.115, 0.125), 0.0, 0.5, detail="paint", normal_strength=0.1, tex_scale=2.0),
+        # dark interior block seen through module windows: own material (never AO-baked, no detail map)
+        "paint_interior": material("paint_interior", (0.075, 0.08, 0.088), 0.0, 0.6),
         "stainless": material("stainless", (0.72, 0.73, 0.75), 1.0, 0.36, detail="brushed", normal_strength=0.08, tex_scale=3.0),
         "aluminum": material("aluminum", (0.80, 0.81, 0.83), 1.0, 0.38, detail="brushed", normal_strength=0.05, tex_scale=3.0),
         "rubber": material("rubber", (0.04, 0.04, 0.045), 0.0, 0.85),
@@ -184,6 +186,10 @@ def palette():
         "lamp_green": material("lamp_green", (0.06, 0.45, 0.12), 0.0, 0.3, emissive=(0.02, 0.25, 0.05)),
         "lamp_blue": material("lamp_blue", (0.05, 0.18, 0.55), 0.0, 0.3, emissive=(0.01, 0.06, 0.3)),
         "screen": material("screen", (0.02, 0.025, 0.03), 0.0, 0.15),
+        # fab signage (atlas from scripts/assets/make-signage.py) and the EMO push button
+        "signage": decal_material("signage", os.path.join(TEX, "signage", "tool_signage.png"), roughness=0.4),
+        "emo_red": material("emo_red", (0.62, 0.03, 0.025), 0.0, 0.28, coat=0.6),
+        "emo_yellow": material("emo_yellow", (0.88, 0.66, 0.04), 0.0, 0.4),
     }
 
 
@@ -424,7 +430,23 @@ def door(prefix, face, a0, a1, y0, y1, plane, mats, hinge="start", handle=True, 
     else:
         c = ((a0 + a1) / 2, (y0 + y1) / 2, plane + off)
         s = (a1 - a0, y1 - y0, t)
-    out.append(box(f"{prefix}_slab", c, s, mats["panel"], bevel=0.005, segments=3))
+    if window:
+        # slab with a real opening behind the viewing glass (four pieces around the window), so the module
+        # interior shows through instead of an opaque panel
+        wa0, wa1, wy0, wy1 = window
+        pieces = [(a0, a1, y0, wy0), (a0, a1, wy1, y1), (a0, wa0, wy0, wy1), (wa1, a1, wy0, wy1)]
+        for k, (pa0, pa1, py0, py1) in enumerate(pieces):
+            if pa1 - pa0 < 1e-4 or py1 - py0 < 1e-4:
+                continue
+            if face[1] == "x":
+                pc = (plane + off, (py0 + py1) / 2, (pa0 + pa1) / 2)
+                ps = (t, py1 - py0, pa1 - pa0)
+            else:
+                pc = ((pa0 + pa1) / 2, (py0 + py1) / 2, plane + off)
+                ps = (pa1 - pa0, py1 - py0, t)
+            out.append(box(f"{prefix}_slab{k}", pc, ps, mats["panel"], bevel=0.003, segments=2))
+    else:
+        out.append(box(f"{prefix}_slab", c, s, mats["panel"], bevel=0.005, segments=3))
     # hinge knuckles on one vertical edge
     ah = a0 + 0.012 if hinge == "start" else a1 - 0.012
     for k, frac in enumerate((0.12, 0.5, 0.88)):
@@ -540,3 +562,82 @@ def manifest_nodes():
         })
     out.sort(key=lambda n: n["partKey"])
     return out
+
+
+# --------------------------------------------------------------------------- baked ambient occlusion
+AO_SKIP_MATERIALS = {"signage", "livery_decal", "status_display", "glass_smoke", "paint_interior"}
+
+
+def _gltf_output_group():
+    """Node group the glTF exporter reads for the occlusion map (glTF Material Output)."""
+    name = "glTF Material Output"
+    g = bpy.data.node_groups.get(name)
+    if g is None:
+        g = bpy.data.node_groups.new(name, "ShaderNodeTree")
+        g.interface.new_socket("Occlusion", in_out="INPUT", socket_type="NodeSocketFloat")
+        g.interface.new_socket("Thickness", in_out="INPUT", socket_type="NodeSocketFloat")
+    return g
+
+
+def bake_ao(objs, out_png, size=2048, samples=128, distance=0.35):
+    """Cycles AO bake of the static exterior into one atlas per tool (second UV map "AO_UV", shared texture space).
+    The atlas is exported as the glTF occlusionTexture (texCoord 1). Moving parts are not in these GLBs except the
+    OHT body, which is never passed here. Returns the number of baked objects."""
+    # the dark interior blocks seen through module windows stay unbaked: AO noise on them read as a smear behind the glass
+    targets = [o for o in objs if o.type == "MESH" and not o.get("isGlass") and ".interior." not in o.name and not any(s.material and s.material.name in AO_SKIP_MATERIALS for s in o.material_slots)]
+    if not targets:
+        return 0
+    scene = bpy.context.scene
+    for o in scene.objects:
+        o.select_set(False)
+    for o in targets:
+        uv = o.data.uv_layers.get("AO_UV") or o.data.uv_layers.new(name="AO_UV")
+        o.data.uv_layers.active = uv
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = targets[0]
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.002, scale_to_bounds=False)
+    bpy.ops.uv.average_islands_scale()
+    bpy.ops.uv.pack_islands(rotate=True, margin=0.004)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    img = bpy.data.images.new(os.path.basename(out_png).replace(".png", ""), size, size, alpha=False, float_buffer=False)
+    img.colorspace_settings.name = "Non-Color"
+    group = _gltf_output_group()
+    mats = {s.material for o in targets for s in o.material_slots if s.material}
+    for m in mats:
+        nt = m.node_tree
+        tex = nt.nodes.new("ShaderNodeTexImage")
+        tex.image = img
+        tex.name = "AO_bake"
+        uvn = nt.nodes.new("ShaderNodeUVMap")
+        uvn.uv_map = "AO_UV"
+        nt.links.new(uvn.outputs["UV"], tex.inputs["Vector"])
+        sep = nt.nodes.new("ShaderNodeSeparateColor")
+        nt.links.new(tex.outputs["Color"], sep.inputs["Color"])
+        out = nt.nodes.new("ShaderNodeGroup")
+        out.node_tree = group
+        nt.links.new(sep.outputs["Red"], out.inputs["Occlusion"])
+        for n in nt.nodes:
+            n.select = False
+        tex.select = True
+        nt.nodes.active = tex
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = samples
+    if scene.world is None:
+        scene.world = bpy.data.worlds.new("World")
+    scene.world.light_settings.distance = distance
+    scene.render.bake.margin = 6
+    bpy.ops.object.bake(type="AO", use_clear=True, margin=6)
+    os.makedirs(os.path.dirname(out_png), exist_ok=True)
+    img.filepath_raw = out_png
+    img.file_format = "PNG"
+    img.save()
+    img.pack()
+    # the original UV map stays first (TEXCOORD_0) and active for rendering; AO_UV exports as TEXCOORD_1
+    for o in targets:
+        first = o.data.uv_layers[0]
+        o.data.uv_layers.active = first
+        first.active_render = True
+    return len(targets)

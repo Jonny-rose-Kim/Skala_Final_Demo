@@ -6,3 +6,4 @@ export * from "./portedShell";
 export * from "./perforatedDisc";
 export * from "./primitives";
 export * from "./sectorClip";
+export * from "./boxedShell";

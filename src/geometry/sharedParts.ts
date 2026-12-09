@@ -63,6 +63,7 @@ export interface FixedOpts {
   cover?: boolean;
   lod?: "fine";
   presenceKey?: string;
+  signal?: PartGeometry["signal"];
 }
 
 export type ClippedOpts = Omit<FixedOpts, "cutaway" | "azimuth" | "axisXZ" | "stretch">;
@@ -133,6 +134,7 @@ export class PartSink {
       cover: opts.cover,
       lod: opts.lod,
       presenceKey: opts.presenceKey,
+      signal: opts.signal,
       sectorDependent: false,
       build: () => md,
     });
@@ -513,8 +515,15 @@ export function slitValveParts(sink: PartSink, p: SlitValveParams): void {
   const doorPlate = chamferedBox([p.width + 0.04, p.height + 0.03, p.doorThickness], 0.002, [0, p.centerY, faceS + 0.012]);
   const actuator = revolveProfile(chamfRect(0, 0.028, p.centerY - vh / 2 - 0.16, p.centerY - vh / 2 + 0.002, 0.003), { segments: 32 });
   translateMeshData(actuator, 0, 0, faceS + vd / 2);
-  const actuatorRod = revolveProfile(rectProfile(0, 0.01, p.centerY - vh / 2 - 0.2, p.centerY - vh / 2 - 0.16), { segments: 16 });
-  translateMeshData(actuatorRod, 0, 0, faceS + vd / 2);
+  // bolted mounting flange under the valve body, end cap with two air fittings (no free piston rod end)
+  const cylBottom = p.centerY - vh / 2 - 0.16;
+  const actuatorRod = mergeMeshData([
+    chamferedBox([0.08, 0.012, Math.min(0.08, vd - 0.01)], 0.002, [0, p.centerY - vh / 2 - 0.006, faceS + vd / 2]),
+    translateMeshData(revolveProfile(chamfRect(0, 0.032, cylBottom - 0.014, cylBottom + 0.004, 0.003), { segments: 32 }), 0, 0, faceS + vd / 2),
+    translateMeshData(revolveProfile(chamfRect(0, 0.032, cylBottom + 0.13, cylBottom + 0.146, 0.003), { segments: 32 }), 0, 0, faceS + vd / 2),
+    chamferedBox([0.018, 0.014, 0.014], 0.002, [0.03, cylBottom + 0.02, faceS + vd / 2]),
+    chamferedBox([0.018, 0.014, 0.014], 0.002, [0.03, cylBottom + 0.12, faceS + vd / 2]),
+  ]);
   const bolts: MeshData[] = [];
   for (let i = 0; i < 6; i++) {
     const b = revolveProfile(chamfRect(0, 0.006, 0, 0.006, 0.001), { segments: 16 });
@@ -653,4 +662,51 @@ export function helicalCoil(R: number, r: number, turns: number, pitch: number, 
   const yEnd = y0 + turns * pitch;
   path.push([Math.cos(leadAzimuth) * (R + leadLength), yEnd, Math.sin(leadAzimuth) * (R + leadLength)]);
   return tubeAlongPath(path, r, { segments: 12, caps: true });
+}
+
+/**
+ * Detailed equipment unit (RF generator, dry pump, remote source housing): chamfered body, recessed front panel
+ * with vent slats and two handles, a status window, leveling feet and rear connector glands. Replaces bare boxes;
+ * the front faces `front` (axis-aligned). Returns the meshes per material so callers keep one asset.
+ */
+export function equipmentUnitMeshes(size: Vec3, center: Vec3, front: "+x" | "-x" | "+z" | "-z", opts: { feet?: boolean; vents?: number } = {}): { body: MeshData; dark: MeshData; metal: MeshData } {
+  const [sx, sy, sz] = size;
+  const [cx, cy, cz] = center;
+  const sgn = front[0] === "+" ? 1 : -1;
+  const alongX = front[1] === "x";
+  // local frame: u = across the front face, n = outward normal, y up
+  const w = alongX ? sz : sx;
+  const dpt = alongX ? sx : sz;
+  const P = (u: number, y: number, n: number): Vec3 => (alongX ? [cx + sgn * n, cy + y, cz + u] : [cx + u, cy + y, cz + sgn * n]);
+  const B = (u0: number, u1: number, y0: number, y1: number, n0: number, n1: number, c = 0.002): MeshData => {
+    const a = P(u0, y0, n0);
+    const b = P(u1, y1, n1);
+    const mn: Vec3 = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.min(a[2], b[2])];
+    const mx: Vec3 = [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.max(a[2], b[2])];
+    const s: Vec3 = [mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]];
+    return chamferedBox(s, Math.min(c, s[0] / 3, s[1] / 3, s[2] / 3), [(mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2]);
+  };
+  const half = dpt / 2;
+  const body: MeshData[] = [B(-w / 2, w / 2, -sy / 2, sy / 2, -half, half - 0.006, 0.008)];
+  const dark: MeshData[] = [];
+  const metal: MeshData[] = [];
+  // front bezel and recessed panel
+  body.push(B(-w / 2 + 0.008, w / 2 - 0.008, -sy / 2 + 0.008, sy / 2 - 0.008, half - 0.008, half, 0.003));
+  const vents = opts.vents ?? Math.max(3, Math.round(sy / 0.03));
+  const vu0 = -w / 2 + 0.03;
+  const vu1 = w * 0.1;
+  for (let k = 0; k < vents; k++) {
+    const y = -sy / 2 + 0.03 + (k * (sy - 0.06)) / Math.max(1, vents - 1);
+    dark.push(B(vu0, vu1, y - 0.004, y + 0.004, half, half + 0.004, 0.001));
+  }
+  // status window (dark glass) and handles
+  dark.push(B(w * 0.18, w / 2 - 0.04, sy * 0.12, sy / 2 - 0.03, half, half + 0.003, 0.002));
+  for (const u of [-w / 2 + 0.012, w / 2 - 0.012]) {
+    metal.push(B(u - 0.006, u + 0.006, -sy * 0.3, sy * 0.3, half + 0.012, half + 0.024, 0.003));
+    for (const y of [-sy * 0.28, sy * 0.28]) metal.push(B(u - 0.005, u + 0.005, y - 0.006, y + 0.006, half, half + 0.014, 0.002));
+  }
+  // rear connector glands
+  for (let k = 0; k < 3; k++) metal.push(B(-w * 0.25 + k * w * 0.25 - 0.012, -w * 0.25 + k * w * 0.25 + 0.012, sy * 0.15 - 0.012, sy * 0.15 + 0.012, -half - 0.02, -half, 0.004));
+  if (opts.feet !== false) for (const u of [-w / 2 + 0.03, w / 2 - 0.03]) for (const n of [-half + 0.03, half - 0.03]) dark.push(B(u - 0.015, u + 0.015, -sy / 2 - 0.012, -sy / 2, n - 0.015, n + 0.015, 0.003));
+  return { body: mergeMeshData(body), dark: mergeMeshData(dark), metal: mergeMeshData(metal) };
 }

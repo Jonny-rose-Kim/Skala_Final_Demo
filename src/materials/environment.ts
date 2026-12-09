@@ -113,16 +113,34 @@ export function createCleanroomEnvironment(scene: Scene, opts: EnvironmentOption
  * so a missing asset never blocks the scene.
  */
 export const INDOOR_ENV_URL = "/env/white_studio_05.env";
+/**
+ * The bay's own baked IBL (qa/bake-env.mjs -> public/env/fab_bay.env): reflections show this fab's ceiling LED grid,
+ * walls and floor. Preferred over the studio HDRI; `?env=studio` forces the studio file (used by the bake itself).
+ */
+export const BAY_ENV_URL = "/env/fab_bay.env";
 /** First 8 bytes of every Babylon .env file. */
 const ENV_MAGIC = [0x86, 0x16, 0x87, 0x96, 0xf6, 0xd6, 0x96, 0x36];
 
+async function fetchEnv(url: string): Promise<Uint8Array | null> {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    return ENV_MAGIC.every((b, i) => bytes[i] === b) ? bytes : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function createIndoorEnvironment(scene: Scene, log: (m: string) => void = () => {}): Promise<BaseTexture> {
+  const forceStudio = typeof location !== "undefined" && new URLSearchParams(location.search).get("env") === "studio";
+  const bay = forceStudio ? null : await fetchEnv(BAY_ENV_URL);
   try {
     // Verify the bytes before Babylon decodes them: a failed .env decode on WebGL2 leaves GL state that breaks the
     // procedural fallback's prefilter pass, so only a well-formed file reaches CubeTexture.
-    const res = await fetch(INDOOR_ENV_URL);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const bytes = new Uint8Array(await res.arrayBuffer());
+    const res = bay ? null : await fetch(INDOOR_ENV_URL);
+    if (res && !res.ok) throw new Error(`HTTP ${res.status}`);
+    const bytes = bay ?? new Uint8Array(await res!.arrayBuffer());
     if (!ENV_MAGIC.every((b, i) => bytes[i] === b)) throw new Error("not a Babylon .env file");
     const url = URL.createObjectURL(new Blob([bytes as unknown as BlobPart]));
     try {
@@ -131,7 +149,7 @@ export async function createIndoorEnvironment(scene: Scene, log: (m: string) => 
           t.dispose();
           reject(new Error(message ?? "load error"));
         }, undefined, true, ".env");
-        t.name = "indoorEnvironment";
+        t.name = bay ? "bayEnvironment" : "indoorEnvironment";
         if (t.isReady()) resolve(t);
         t.onLoadObservable.addOnce(() => resolve(t));
       });

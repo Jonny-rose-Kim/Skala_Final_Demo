@@ -21,8 +21,10 @@ export function producerSensors(L: ProducerLayout): SensorSpec[] {
   const pt = L.ports.pressure_tap;
   const tapR = L.rOuter + cfg.ports.pressure_tap.standoff_length + cfg.ports.pressure_tap.sensor_body_length / 2;
   const tap = azimuthToXZ(pt.azimuth, tapR);
-  const ex = L.ports.exhaust;
-  const thr = azimuthToXZ(ex.azimuth, L.rOuter + cfg.ports.exhaust.stub_length + cfg.exhaust_line.throttle_valve_body_length / 2);
+  // the throttle valve sits on the common exhaust line of the twin body (shared by cells A and B)
+  const sx = L.tool.sharedExhaust;
+  const thr = { x: sx.x, z: sx.z };
+  const thrY = (sx.throttleY0 + sx.throttleY1) / 2;
   const rf = cfg.peripherals.rf_generator_center;
   const mfc = L.mfcBlocks.centers;
   const vp = L.ports.viewport;
@@ -49,8 +51,8 @@ export function producerSensors(L: ProducerLayout): SensorSpec[] {
       instrumentType: "integrated_instrument",
       principle: "Actuator position feedback (가정)",
       status: "planned",
-      mount: { assetId: "throttle_valve", position: [thr.x, ex.centerY + 0.09, thr.z] },
-      point: { name: "Throttle valve opening", targetAssetId: "throttle_valve", position: [thr.x, ex.centerY, thr.z], kind: "axis_reference", axis: [0, 1, 0], quantity: "valve_position", reference: { positionHome: "Fully closed = 0 %" }, coverageKo: "Valve 개도. Pumping speed나 압력이 아니다." },
+      mount: { assetId: "throttle_valve", position: [thr.x + cfg.exhaust_line.throttle_valve_body_diameter / 2 + 0.045, thrY, thr.z] },
+      point: { name: "Throttle valve opening (common exhaust of cells A / B)", targetAssetId: "throttle_valve", position: [thr.x, thrY, thr.z], kind: "axis_reference", axis: [0, 1, 0], quantity: "valve_position", reference: { positionHome: "Fully closed = 0 %" }, coverageKo: "공통 배기 line의 valve 개도. 두 cell이 같이 쓰므로 cell A만의 값이 아니며, pumping speed나 압력도 아니다." },
       channels: [
         { suffix: "pv", name: "Throttle position (feedback)", role: "measurement", unit: "%", candidateSourceKey: `${JAVAS}_THROTTLE_VALVE_POS` },
         { suffix: "cmd", name: "Throttle open command", role: "command", unit: "%", candidateSourceKey: "APC/throttle_open_command" },

@@ -1,5 +1,73 @@
 # 진행 상황 (장비 교체 2026-11-24, legacy 상세 장비 모델 2026-11-16)
 
+## 4차 검토 남은 지적 정리 (2026-12-09)
+
+4차 검토가 남긴 작은 지적(선택지 (b))을 고쳤다. 상세 내용은 `docs/equipment-assumptions.md`와 `docs/visual-design.md`의 2026-12-09 절에 있다. 시각 검토자 채점은 다시 하지 않았다.
+
+- **Tactras chuck 아래 구리선:** 잘린 면 cap이 없던 RF rod를 동축 feed(copper rod, PTFE sleeve, clamp, 접지 feed tube, match 출력 feedthrough)로 바꿨다. 단면에서는 hatch가 있는 실체로 보이고, 양 끝이 base와 match에 붙는다. Column 아래에 bottom cover를 달고, He와 냉각수 line을 축에서 비켜 꺾었다.
+- **공중에 뜬 장치:** Bottom match는 frame 하부 brace 위 rail에 선다. RF generator(4.4 cm)와 PM 전장 rack(8.6 cm)은 떠 있던 만큼 내려 바닥에 닿게 했다(rack은 leveling foot). Producer RPS에는 두 lid 사이에 4기둥 받침대를 달았다. Tactras config는 `tactras-oxide-rie-1.2.0`이고, `validateTactrasConfig`가 접지를 검사한다.
+- **배관 ID tag와 흐름 화살표:** 배관을 감싸는 marker 띠(ANSI/ASME A13.1 색, 이름과 화살표만)를 세 장비의 공정 gas, foreline, He, 냉각수, drain, 배기, 약액 공급선, transfer chamber 배기 line에 붙였다. Bay utility chase의 header, duct, drop에도 붙였다.
+- **장비 정면 구분:** HMI 정적 배치도가 장비마다 다르다(Producer twin module, Tactras 직사각 cluster, CELLESTA process block). ETCH-01은 짙은 header 띠와 큰 명판, CLEAN-01은 회색 띠와 명판이다.
+- **같이 고친 것:**
+  - HMI 아래 J자 관을 벽 고정판, arm, pivot 기둥이 있는 monitor arm으로 바꿨다.
+  - Rack 라벨을 "TURBO PUMP CTRL"과 "CHUCK TEMP CTRL"로 구분했다.
+  - He, 냉각수, foreline이 바닥을 지나는 곳에 collar를 달았다.
+- **검증:**
+  - typecheck 통과, 단위 테스트 153개 통과(배관 marker 4개 추가)
+  - build 통과
+  - `validate:config` 9개 bundle 모두 0 error, 0 warning(bay reach 포함)
+  - GLB 4개 validator error 0. Envelope를 다시 내보내도 바뀌지 않아 GLB를 다시 만들 필요가 없다.
+  - 캡처: score set 17장 WebGPU·WebGL2 모두 콘솔 error·warning 0
+  - E2E 62/62 통과
+
+## 8/10 목표 사실성 라운드 2~4 (2026-12-07 ~ 12-08)
+
+같은 17장 고정 캡처(`qa/views/score-set.json`)를 작업 맥락 없는 시각 검토자 3명이 매 라운드 따로 채점했다(10점 만점, 8점 이상과 블로커 0이 목표). 상세 변경은 `docs/visual-design.md`의 2차, 3·4차 절과 `docs/equipment-assumptions.md`의 2026-12-08 절에 있다.
+
+| 항목 | 2차 | 3차 | 4차 |
+| --- | --- | --- | --- |
+| realism | 5 / 6 / 6 | 5 / 5 / 5 | 5 / 6 / 5 |
+| cutaway | 7 / 7 / 7 | 7 / 6 / 7 | 7 / 6 / 6 |
+| HUD | 7 / 7 / 7 | 6 / 7 / 6 | 7 / 7 / 6 |
+| signage | 6 / 6 / 7 | 6 / 6 / 6 | 6 / 6 / 6 |
+
+- **목표 미달:** 네 항목 모두 8점에 이르지 못했다. 라운드마다 지적된 객관적 결함(늘어난 텍스처, 단면 plasma 누광, 공중에 끝나는 배관, FOUP·OHT 배치, 창 얼룩, backend별 구도 차이, overview dome)은 고쳤다. 그런데도 realism은 5~6에 머물렀다.
+- **검토자 공통 의견(남은 감점):** 표면이 고른 회색 무광이라 CAD처럼 보인다. 모서리 bevel, 체결구, 배선·배관 tag, 마모가 없고, 상자형 부품(RF match, RPS, rack drawer)이 단순하다. FOUP가 장난감 같고 천장 조명 표현이 약하다. 실시간 PBR 조정만으로는 이 차이가 줄지 않았다. 부품 단위 모델링과 텍스처 작업이 필요하다는 판단이다.
+- **검증(4차 최종):**
+  - typecheck 통과, 단위 테스트 149개 통과(UV 투영과 바닥 접촉 footprint 테스트 추가)
+  - build 통과
+  - `validate:config` 9개 bundle 모두 0 error, 0 warning(bay reach 포함)
+  - GLB 4개 validator error 0, semantic 문제 0
+  - 캡처: WebGPU와 WebGL2 모두 콘솔 error·warning 0, 두 backend 구도 일치
+  - E2E: 4차 수정 뒤 62/62 통과. 3차 실행의 실패 1건은 코드 수정 직후 cold start에서 장면 준비가 20 s를 넘은 것이고, 같은 spec을 다시 돌려 10/10 통과했다.
+
+## 장비 사실성과 원격 관제 HUD (2026-12-07)
+
+`/visualize` 스킬 방법론(실물 근거 확인, 단면 연출, 독립 검증자 2명)을 Babylon 앱에 적용했다. 스킬의 무광 점토 Three.js 출력은 쓰지 않았다. 근거와 가정은 각 config의 `note`, `docs/equipment-assumptions.md`의 "2026-12-07 사실성 개선", `docs/visual-design.md`에 있다.
+
+- **Producer:** 정사각 twin 몸체 하나에 cell A·B가 있다(cell B는 거울 대칭). 공통 배기 채널에서 throttle, isolation valve, pump 하나로 나간다. 공정 gas T 분기와 공유 RPS·feed block을 추가했다. Template 1.1.0이다.
+- **Tactras:** 측면 포트에서 pendulum APC, elbow, turbo pump(controller), backing valve, subfab foreline 순으로 이어진다. PM 전장 rack은 3 unit이다. 상부 냉각 plate에 냉각수 channel을 넣었다. Template 1.1.0이다.
+- **CELLESTA:** 3단 guide cup을 두었다. Chemical과 rinse·dry 높이는 guide 사이 틈이 wafer 면에 오도록 검증한다. 밀폐 chamber 벽과 deck, 천장 FFU, 저습 N2 ring, 뒷면 nozzle을 추가했다. Arm 높이 0.13 m는 nozzle 끝이 rim과 guide 위로 지나가게 하려는 값이다. Template 1.1.0이다.
+- **공통:** 4단 신호탑(점등은 시연 스크립트 기준), 표지 atlas(경고 라벨, LOTO, EMO, 배관·장치 tag, 명판), EMO 버튼을 추가했다. 클린룸 LED 색과 SSAO를 조정했다.
+- **HUD:** 관제 HUD(`opsHud`)는 모서리 bracket, 하단 상태 줄, overview 장비 상태 tag로 구성된다. 실측값이나 LIVE 표시는 없다.
+- **검증:**
+  - typecheck와 단위 테스트 147개 통과
+  - build 통과
+  - `validate:config` 9개 bundle 모두 0 error
+  - GLB 4개 validator error 0
+  - E2E 62개 중 61개 통과. 실패 1개는 실행 중 config를 수정해 dev server가 다시 로드된 것이 원인이고, 단독으로 다시 돌려 16/16 통과했다. 최종 수정 뒤 current-bay spec 10/10 통과
+  - 캡처: `qa/views/realism-2026-12.json`(WebGPU와 WebGL2 콘솔 error·warning 0)
+- **독립 검증:** 작업 맥락 없는 검증자 2명(배치·물리 검토, 시각 검토)이 3라운드까지 검토했다. 1차 블로커 9개(배치·물리 6, 시각 3)와 2차 블로커 2개를 고쳤고, 최종 판정은 둘 다 pass다.
+  - 1차 블로커: Tactras DC 급전과 접지 전극의 모순, RPS feed block 매립, guide 높이와 channel 불일치, guide와 partition 관통, 배기 inlet 위치, 배기 근거 문구, preset 각도 외
+  - 2차 블로커: 배기 duct와 motor 간섭, arm과 cup rim 간섭
+- **성능(WebGL2, RTX 4070 SUPER, 다른 GPU 부하 조건 미통제):** 모든 상태가 124 fps 이상이다. Bay overview는 136 fps(p95 13.3 ms), Producer exterior는 147 fps다.
+- **남은 것:**
+  - Timeline chip이 겹쳐 읽히지 않는다(기존 UI).
+  - 시각 검토 점수는 realism 5/10이다. 전반적으로 무광 CAD 느낌이 남아 있다.
+  - FOUP와 HMI 화면이 단순하다.
+  - Overview label에 지시선이 없다.
+  - Cell B의 slit은 transfer chamber와 이어지지 않는다.
+
 ## Bay 환경 v2.1과 OHT livery (2026-11-25)
 
 - **OHT 차체:** SK hynix 팹 OHT 공개 사진 기준 외형으로 바꿨다. 로고, 호기 번호 V001, LED 표시창(정적 식별만), 비상정지, 센서 창, 경고 라벨이 있다. Template은 1.1.0이다.

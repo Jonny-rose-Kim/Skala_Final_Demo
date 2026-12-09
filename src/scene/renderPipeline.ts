@@ -41,7 +41,12 @@ export class RenderPipeline {
   ) {
     this.main = new DefaultRenderingPipeline("main", true, scene, [camera]);
     this.main.fxaaEnabled = true;
-    this.main.bloomEnabled = false;
+    // a tight bloom only on very bright pixels: lit signal lenses, LED windows, the plasma core
+    this.main.bloomEnabled = true;
+    this.main.bloomThreshold = 0.92;
+    this.main.bloomWeight = 0.18;
+    this.main.bloomKernel = 48;
+    this.main.bloomScale = 0.5;
     this.main.chromaticAberrationEnabled = false;
     this.main.grainEnabled = false;
     this.main.depthOfFieldEnabled = false;
@@ -49,9 +54,13 @@ export class RenderPipeline {
     this.main.imageProcessingEnabled = true;
     this.main.imageProcessing.toneMappingEnabled = true;
     this.main.imageProcessing.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_KHR_PBR_NEUTRAL;
-    this.main.imageProcessing.exposure = 0.92;
-    this.main.imageProcessing.contrast = 1.05;
-    this.main.imageProcessing.vignetteEnabled = false;
+    this.main.imageProcessing.exposure = 1.04;
+    this.main.imageProcessing.contrast = 1.2;
+    // faint vignette of a camera feed (remote viewing), kept low so edges stay readable
+    this.main.imageProcessing.vignetteEnabled = true;
+    this.main.imageProcessing.vignetteWeight = 0.9;
+    this.main.imageProcessing.vignetteStretch = 0.4;
+    this.main.imageProcessing.vignetteCameraFov = 0.6;
   }
 
   apply(q: QualitySettings, engine: AbstractEngine, devicePixelRatio: number): void {
@@ -68,10 +77,14 @@ export class RenderPipeline {
     if (on) {
       if (!this.ssao) {
         this.ssao = new SSAO2RenderingPipeline("ssao", this.scene, { ssaoRatio: 0.5, blurRatio: 0.5 }, [this.camera], true);
-        this.ssao.totalStrength = 0.75;
-        this.ssao.radius = 0.035;
-        this.ssao.base = 0.1;
-        this.ssao.samples = 12;
+        // contact shadows at panel seams, under top boxes, between cabinets and inside the chamber stack. Kept tight:
+        // a wider radius filled narrow enclosures (the EFEM behind its side window) with streaky AO noise that showed
+        // through the glass; the floor contact under tools comes from the ContactShadows decals instead
+        this.ssao.totalStrength = 1.0;
+        this.ssao.radius = 0.06;
+        this.ssao.base = 0.12;
+        this.ssao.samples = 16;
+        this.ssao.expensiveBlur = true;
         this.ssao.maxZ = 8;
         this.ssao.minZAspect = 0.5;
         this.ssaoAttached = true;

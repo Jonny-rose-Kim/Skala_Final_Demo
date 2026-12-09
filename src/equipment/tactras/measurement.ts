@@ -21,7 +21,8 @@ export function tactrasSensors(L: TactrasLayout): SensorSpec[] {
   const pt = L.ports.pressure_tap;
   const tap = azimuthToXZ(pt.azimuth, L.rOuter + cfg.ports.pressure_tap.standoff_length + cfg.ports.pressure_tap.sensor_body_length / 2);
   const ex = L.ports.exhaust;
-  const thr = azimuthToXZ(ex.azimuth, L.rOuter + cfg.ports.exhaust.stub_length + cfg.exhaust_line.throttle_valve_body_length / 2);
+  // APC valve between the exhaust port stub and the turbo elbow
+  const thr = azimuthToXZ(ex.azimuth, (L.vacuum.apcX0 + L.vacuum.apcX1) / 2);
   const vp = L.ports.viewport;
   const vpOut = azimuthToXZ(vp.azimuth, L.rOuter + cfg.ports.viewport.tube_length + 0.03);
   const gapY = L.plasma.center[1];
@@ -52,7 +53,7 @@ export function tactrasSensors(L: TactrasLayout): SensorSpec[] {
       instrumentType: "integrated_instrument",
       principle: "Actuator position feedback (가정)",
       status: "planned",
-      mount: { assetId: "throttle_valve", position: [thr.x, ex.centerY + 0.1, thr.z] },
+      mount: { assetId: "throttle_valve", position: [thr.x, ex.centerY + cfg.vacuum_stack.apc_body_height / 2 + 0.045, thr.z] },
       point: { name: "Throttle valve opening", targetAssetId: "throttle_valve", position: [thr.x, ex.centerY, thr.z], kind: "axis_reference", axis: [0, 1, 0], quantity: "valve_position", reference: { positionHome: "Fully closed = 0 %" }, coverageKo: "Valve 개도." },
       channels: [
         { suffix: "pv", name: "Throttle position (feedback)", role: "measurement", unit: "%", candidateSourceKey: `${J}_THROTTLE_POS_FB` },
@@ -122,7 +123,7 @@ export function tactrasSensors(L: TactrasLayout): SensorSpec[] {
       instrumentType: "pressure_transducer",
       principle: "He pressure control (후보)",
       status: "candidate",
-      mount: { assetId: "backside_he_line", position: [0.45, L.floorY + 0.3, 0] },
+      mount: { assetId: "backside_he_line", position: [0.03, L.floorY + 0.3, cfg.utility_routing.drop_z] },
       point: { name: "He groove under the wafer", targetAssetId: "esc_puck", position: [0.03, -0.001, 0], quantity: "pressure", reference: { pressureReference: "absolute", frameNote: "Wafer 뒷면 He 공간(대표 위치)" }, coverageKo: "뒷면 He 공간의 대표 압력." },
       channels: [
         { suffix: "pv", name: "Backside He pressure", role: "measurement", unit: "Torr" },
@@ -147,8 +148,8 @@ export function tactrasSensors(L: TactrasLayout): SensorSpec[] {
       instrumentType: "liquid_flow_meter",
       principle: "Chiller loop monitor (후보)",
       status: "candidate",
-      mount: { assetId: "coolant_lines", position: [0.5 + cfg.peripherals.chiller_line_offset[0], L.floorY + 0.3, -0.04] },
-      point: { name: "Coolant supply line", targetAssetId: "coolant_lines", position: [0.5, L.floorY + 0.3, -0.04], quantity: "flow_liquid", coverageKo: "공급 line 유량." },
+      mount: { assetId: "coolant_lines", position: [0.08, L.floorY + 0.3, cfg.utility_routing.drop_z] },
+      point: { name: "Coolant supply line", targetAssetId: "coolant_lines", position: [0.08, L.floorY + 0.3, cfg.utility_routing.drop_z], quantity: "flow_liquid", coverageKo: "공급 line 유량." },
       channels: [{ suffix: "flow", name: "Coolant flow", role: "measurement", unit: "L/min" }],
       noteKo: "후보.",
     },

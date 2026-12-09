@@ -10,9 +10,11 @@
  */
 import { chamferedBox, mergeMeshData, prismY, rectProfile, revolveProfile, rotateYMeshData, translateMeshData, tubeAlongPath, type MeshData, type Vec2, type Vec3 } from "../../geometry/meshlib";
 import { PartSink, chamfRect, type Mat } from "../../geometry/sharedParts";
+import { hasSignage, signageQuad, texturedQuad, type SignageKey } from "../../geometry/signage";
+import { pipeMarker } from "../../geometry/pipeMarkers";
 import { buildScaraRobotParts, type ScaraRobotSpec } from "./robotParts";
 import { waferHalfMeshes } from "../../geometry/waferParts";
-import { SLIT_BONNET_HEIGHT, SLIT_GATE_INSET, SLIT_GATE_MARGIN, type HandlingStationLayout } from "./stationLayout";
+import { SLIT_BONNET_HEIGHT, SLIT_GATE_INSET, SLIT_GATE_MARGIN, type EfemFasciaConfig, type EfemHmiScreen, type HandlingStationLayout } from "./stationLayout";
 
 /** Asset ids of the station components (kept in one place so template, parts and sequence agree). */
 export const STATION_IDS = {
@@ -133,6 +135,10 @@ export class StationGeom {
     }
     return this.rot(md);
   }
+  /** Signage decal on a station-frame face whose outward normal is +r (front walls). */
+  signFront(key: SignageKey, r: number, y: number, q: number, width: number): MeshData {
+    return this.rot(signageQuad(key, [r, y, q], [1, 0], width));
+  }
   /** Cylinder along the lateral axis from q0 to q1 at (r, y). */
   cylQ(radius: number, q0: number, q1: number, r: number, y: number, seg = 24, c = 0.002): MeshData {
     const md = revolveProfile(chamfRect(0, radius, Math.min(q0, q1), Math.max(q0, q1), Math.min(c, Math.abs(q1 - q0) / 3, radius / 3)), { segments: seg });
@@ -247,6 +253,9 @@ export function buildStationParts(sink: PartSink, S: HandlingStationLayout, opts
     backHoles: [{ y0: ad.y0 - 0.03, y1: ad.y1 + 0.03, q0: -ad.width / 2 - 0.03, q1: ad.width / 2 + 0.03 }],
     windowY: [S.robot.shoulderY0 + 0.15, Math.min(ef.topY - 0.25, S.robot.shoulderY0 + 0.75)],
     loadPort: { ...S.loadPort, couplingPads: S.foup.couplingPads },
+    nameplate: efCfg.nameplate,
+    hmiScreen: efCfg.hmi_screen,
+    fascia: efCfg.fascia,
   });
   // ---------------------------------------------------------------- load lock body, lid, adapter, frame, legs, ports
   {
@@ -320,7 +329,13 @@ export function buildStationParts(sink: PartSink, S: HandlingStationLayout, opts
     g.fixed("tc_stand", I.tc, "painted_dark", mergeMeshData(legs), { cutaway: "keep" });
     const pr = 0.04;
     const portR = (tc.r0 + tc.r1) / 2;
-    g.fixed("tc_pump_line", I.tc, "stainless", mergeMeshData([g.cylY(pr + 0.02, tc.bottomY - 0.014, tc.bottomY, portR, -hw + 0.09, 24), g.tube([[portR, tc.bottomY, -hw + 0.09], [portR, S.floorY + 0.3, -hw + 0.09]], pr, 0.05, 20)]), { cutaway: "keep", castShadow: false });
+    g.fixed("tc_pump_line", I.tc, "stainless", mergeMeshData([g.cylY(pr + 0.02, tc.bottomY - 0.014, tc.bottomY, portR, -hw + 0.09, 24), g.tube([[portR, tc.bottomY, -hw + 0.09], [portR, S.floorY - 0.05, -hw + 0.09]], pr, 0.05, 20), g.cylY(pr + 0.03, S.floorY, S.floorY + 0.012, portR, -hw + 0.09, 24), g.cylY(pr + 0.012, S.floorY + 0.25, S.floorY + 0.29, portR, -hw + 0.09, 24)]), { cutaway: "keep", castShadow: false });
+    // pipe ID marker between the chamber port flange and the clamp ring (flow down to the subfab pump)
+    {
+      const yTop = tc.bottomY - 0.014;
+      const yBot = S.floorY + 0.29;
+      if (yTop - yBot > 0.08) g.fixed("tc_pump_line_marker", I.tc, "pipe_marker", g.rot(pipeMarker("pm_foreline", [portR, (yTop + yBot) / 2, -hw + 0.09], [0, -1, 0], pr, { view: [0.4, 0.2, -1], length: Math.min(0.16, (yTop - yBot) * 0.6) })), { cutaway: "keep", castShadow: false, pickable: false, lod: "fine" });
+    }
   }
   // ---------------------------------------------------------------- atmospheric gate (moving)
   {
@@ -414,6 +429,12 @@ export interface EfemSpec {
   backHoles: { y0: number; y1: number; q0: number; q1: number }[];
   /** Side window height range. */
   windowY: [number, number];
+  /** Signage atlas key of the tool nameplate on the front wall (domain ids only). */
+  nameplate?: string;
+  /** Static HMI mimic of this tool (illustrative layout, no values); the generic screen by default. */
+  hmiScreen?: EfemHmiScreen;
+  /** Header fascia across the top of the front wall with an enlarged nameplate (tells the tool fronts apart). */
+  fascia?: EfemFasciaConfig;
   loadPort: {
     deckR0: number;
     deckR1: number;
@@ -426,6 +447,8 @@ export interface EfemSpec {
     doorLower: number;
     doorPlateThickness: number;
     couplingPads: [number, number][];
+    /** Dock stroke of the carrier (the module frame stays behind the undocked FOUP door plane). */
+    dockStroke?: number;
   };
 }
 
@@ -460,6 +483,25 @@ export function buildEfemParts(g: StationGeom, e: EfemSpec): void {
   const bay = { y0: lp.deckTopY - 0.24, y1: lp.opening.y1 + 0.06, q0: LQ - lp.deckWidth / 2 - 0.01, q1: LQ + lp.deckWidth / 2 + 0.01 };
   g.fixed("efem_front_wall", I.efem, "painted_offwhite", g.holedPlate(e.r1 - pt, e.r1, efemFloorTop, e.topY - fs, qL + fs, qR - fs, [bay]), { cutaway: "keep" });
   g.fixed("efem_kick_plate", I.efem, "painted_dark", g.box(e.r1 - pt - 0.002, e.r1 + 0.004, fy + 0.02, efemFloorTop + 0.08, qL + fs, qR - fs, 0.002), { cutaway: "keep", castShadow: false });
+  // front-wall signage and the EMO push button on the operator side (left of the load port bay)
+  {
+    const rf = e.r1 + 0.0015;
+    const qs = qL + fs + 0.075;
+    // labels sit above the load port module frames (top about 1.43 m), sized to read at hero distance
+    const decals: MeshData[] = [g.signFront("label_caution", rf, fy + 1.56, qs + 0.01, 0.095), g.signFront("label_hv", rf, fy + 1.56, qs + 0.115, 0.095), g.signFront("plate_emo", rf, fy + 1.76, qs + 0.06, 0.12)];
+    if (e.fascia) {
+      // header band proud of the front wall, from the top frame rail down by the fascia height; the nameplate is
+      // centred on it at the configured width (readable from the aisle)
+      const fa = e.fascia;
+      const fy1 = e.topY - fs;
+      g.fixed("efem_fascia", I.efem, fa.material, g.box(e.r1, e.r1 + 0.006, fy1 - fa.height, fy1, qL + fs, qR - fs, 0.002), { cutaway: "keep", castShadow: false });
+      if (e.nameplate && hasSignage(e.nameplate)) decals.push(g.signFront(e.nameplate, rf + 0.006, fy1 - fa.height / 2, (qL + qR) / 2, Math.min(fa.nameplate_width, (qR - qL) * 0.6)));
+    } else if (e.nameplate && hasSignage(e.nameplate)) decals.push(g.signFront(e.nameplate, rf, e.topY - 0.13, (qL + qR) / 2, Math.min(0.34, (qR - qL) * 0.36)));
+    g.fixed("efem_signage", I.efem, "signage", mergeMeshData(decals), { cutaway: "keep", castShadow: false, pickable: false });
+    const ye = fy + 1.76 + 0.014;
+    g.fixed("efem_emo_collar", I.efem, "safety_marking", g.cylR(0.034, e.r1, e.r1 + 0.014, ye, qs + 0.06, 28), { cutaway: "keep", castShadow: false });
+    g.fixed("efem_emo_button", I.efem, "marking_red", mergeMeshData([g.cylR(0.014, e.r1 + 0.014, e.r1 + 0.03, ye, qs + 0.06, 16), g.cylR(0.03, e.r1 + 0.03, e.r1 + 0.046, ye, qs + 0.06, 28)]), { cutaway: "keep", castShadow: false });
+  }
   // side covers with a window (removable for inspection)
   for (const sgn of [-1, 1]) {
     const qa = sgn > 0 ? qR - pt : qL;
@@ -473,11 +515,18 @@ export function buildEfemParts(g: StationGeom, e: EfemSpec): void {
     for (const r of [e.r0 + 0.2, e.r1 - 0.2]) hdl.push(g.box(r - 0.01, r + 0.01, win.y0 - 0.12, win.y0 - 0.04, qo + sgn * 0.002, qo + sgn * 0.018, 0.003));
     g.fixed(`efem_side_handles_${sgn > 0 ? "p" : "n"}`, I.efem, "dark_steel", mergeMeshData(hdl), { cutaway: "keep", cover: true, castShadow: false, lod: "fine", pickable: false });
   }
-  // signal tower
-  g.fixed("efem_signal_tower", I.efem, "dark_steel", g.cylY(0.012, e.ffuTopY, e.ffuTopY + 0.12, e.r1 - 0.08, qR - 0.08, 16), { cutaway: "keep", castShadow: false, lod: "fine" });
-  const lamps: MeshData[] = [];
-  for (let k = 0; k < 3; k++) lamps.push(g.cylY(0.022, e.ffuTopY + 0.12 + k * 0.035, e.ffuTopY + 0.152 + k * 0.035, e.r1 - 0.08, qR - 0.08, 20, 0.003));
-  g.fixed("efem_signal_lamps", I.efem, "safety_marking", mergeMeshData(lamps), { cutaway: "keep", castShadow: false, lod: "fine", pickable: false });
+  // signal tower (SEMI order red / amber / green / blue from the top): pole, base, four lenses, cap. Lenses are lit
+  // from the scripted preview status by the scene (illustrative, never an equipment state report)
+  const tx = e.r1 - 0.08;
+  const tq = qR - 0.08;
+  const lensH = 0.04;
+  const lensY0 = e.ffuTopY + 0.1;
+  g.fixed("efem_signal_tower", I.efem, "dark_steel", mergeMeshData([g.cylY(0.012, e.ffuTopY, lensY0, tx, tq, 16), g.cylY(0.03, e.ffuTopY, e.ffuTopY + 0.012, tx, tq, 24, 0.002), g.cylY(0.026, lensY0 + 4 * lensH, lensY0 + 4 * lensH + 0.014, tx, tq, 24, 0.003)]), { cutaway: "keep", castShadow: false });
+  const lensOrder = [["blue", "lamp_blue"], ["green", "lamp_green"], ["amber", "lamp_amber"], ["red", "lamp_red"]] as const;
+  lensOrder.forEach(([signal, mat], k) => {
+    const y0 = lensY0 + k * lensH;
+    g.fixed(`efem_signal_lens_${signal}`, I.efem, mat, mergeMeshData([g.cylY(0.024, y0 + 0.003, y0 + lensH - 0.003, tx, tq, 24, 0.004), g.cylY(0.026, y0, y0 + 0.003, tx, tq, 24, 0.0008)]), { cutaway: "keep", castShadow: false, pickable: false, signal });
+  });
   // FFU
   const ffu = g.box(e.r0, e.r1, e.topY, e.ffuTopY, qL, qR, 0.006);
   const grille: MeshData[] = [];
@@ -493,18 +542,36 @@ export function buildEfemParts(g: StationGeom, e: EfemSpec): void {
   const hq1 = qR + 0.01;
   const qh = (hq0 + hq1) / 2;
   const yh = fy + 1.48;
-  const arm = g.tube([[e.r1 + 0.005, yh - 0.12, qh], [e.r1 + 0.09, yh - 0.12, qh], [e.r1 + 0.09, yh - 0.02, qh]], 0.012, 0.03);
+  // monitor arm: wall plate, box-section arm, pivot post and hub carrying the screen housing (no free cable end)
+  const armR = e.r1 + 0.0925;
+  const arm = mergeMeshData([
+    g.box(e.r1, e.r1 + 0.012, yh - 0.18, yh - 0.07, qh - 0.04, qh + 0.04, 0.003),
+    g.box(e.r1 + 0.012, armR + 0.016, yh - 0.14, yh - 0.11, qh - 0.016, qh + 0.016, 0.004),
+    g.cylY(0.014, yh - 0.14, yh - 0.02, armR, qh, 20, 0.002),
+    g.cylY(0.022, yh - 0.03, yh, armR, qh, 24, 0.003),
+  ]);
   g.fixed("hmi_arm", I.hmi, "dark_steel", arm, { cutaway: "keep", castShadow: false });
   g.fixed("hmi_screen", I.hmi, "painted_offwhite", g.box(e.r1 + 0.075, e.r1 + 0.11, yh, yh + 0.27, hq0, hq1, 0.008), { cutaway: "keep" });
   g.fixed("hmi_glass", I.hmi, "painted_dark", g.box(e.r1 + 0.11, e.r1 + 0.112, yh + 0.02, yh + 0.25, hq0 + 0.02, hq1 - 0.02, 0.001), { cutaway: "keep", castShadow: false });
+  // static mimic screen on the glass (illustrative layout only; no value, recipe or alarm is shown)
+  g.fixed("hmi_display", I.hmi, e.hmiScreen ?? "hmi_screen", g.rot(texturedQuad([e.r1 + 0.1125, yh + 0.135, (hq0 + hq1) / 2], [1, 0], hq1 - hq0 - 0.05, 0.21)), { cutaway: "keep", castShadow: false, pickable: false });
   // load port module: frame plate with the opening (flush with the front wall; the docked FOUP rim stops at its face),
   // deck, column, door guide rails, indicators
   const op = lp.opening;
   const dw = lp.deckWidth / 2;
   g.fixed("lp_frame_plate", I.loadPort, "painted_offwhite", g.holedPlate(e.r1 - 0.026, e.r1, bay.y0 + 0.001, bay.y1 - 0.001, bay.q0 + 0.001, bay.q1 - 0.001, [{ y0: op.y0, y1: op.y1, q0: LQ - op.width / 2, q1: LQ + op.width / 2 }]), { cutaway: "keep" });
+  // load port module front: the same proud frame as the idle ports beside it (column foot to above the lamps),
+  // with a window larger than the FOUP outline so the docked carrier sits inside it; it stays behind the undocked
+  // FOUP door plane (dock stroke), so the hoisted FOUP passes in front of it
+  const FRAME_PROUD = Math.max(0.006, Math.min(0.02, (lp.dockStroke ?? 0.03) - 0.008));
+  const fw = Math.min(dw, 0.24);
+  const win = { y0: lp.deckTopY - 0.004, y1: Math.min(lp.deckTopY + 0.38, op.y1 + 0.1), q0: LQ - Math.min(fw - 0.03, 0.21), q1: LQ + Math.min(fw - 0.03, 0.21) };
+  g.fixed("lp_module_frame", I.loadPort, "painted_offwhite", g.holedPlate(e.r1, e.r1 + FRAME_PROUD, fy + 0.12, win.y1 + 0.14, LQ - fw, LQ + fw, [win], 0.004), { cutaway: "keep" });
   const deckY1 = lp.deckTopY - 0.012;
-  g.fixed("lp_deck", I.loadPort, "stainless", g.box(lp.deckR0, lp.deckR1, deckY1 - lp.deckThickness, deckY1, LQ - dw, LQ + dw, 0.004), { cutaway: "keep" });
-  g.fixed("lp_column", I.loadPort, "painted_offwhite", g.box(lp.deckR0 + 0.012, lp.deckR0 + 0.2, fy + 0.02, deckY1 - lp.deckThickness, LQ - dw + 0.04, LQ + dw - 0.04, 0.006), { cutaway: "keep" });
+  g.fixed("lp_deck", I.loadPort, "polymer_gray", g.box(lp.deckR0, lp.deckR1, deckY1 - lp.deckThickness, deckY1, LQ - dw, LQ + dw, 0.004), { cutaway: "keep" });
+  // column under the deck: graphite, as on the idle ports
+  const colR = (lp.deckR0 + lp.deckR1) / 2 - 0.08;
+  g.fixed("lp_column", I.loadPort, "painted_dark", g.box(Math.max(e.r1 + FRAME_PROUD + 0.002, colR - 0.07), colR + 0.07, fy + 0.02, deckY1 - lp.deckThickness, LQ - 0.15, LQ + 0.15, 0.005), { cutaway: "keep" });
   // the pulled door slides down between two guide rails beside the opening, inside the door opener zone (outside the robot swing)
   const railR0 = e.r1 - lp.doorPull - lp.doorPlateThickness;
   const rails: MeshData[] = [];
@@ -512,8 +579,9 @@ export function buildEfemParts(g: StationGeom, e: EfemSpec): void {
   g.fixed("lp_opener_rail", I.loadPort, "dark_steel", mergeMeshData(rails), { cutaway: "keep", castShadow: false });
   // indicator panel above the opening: a white strip with a row of unlit status lenses (green, yellow, red, blue
   // pairs), as on the documentary load ports; lens colours carry no lit state
-  g.fixed("lp_indicator_panel", I.loadPort, "polymer_white", g.box(e.r1, e.r1 + 0.006, op.y1 + 0.012, op.y1 + 0.05, LQ - 0.17, LQ + 0.17, 0.002), { cutaway: "keep", castShadow: false });
-  const lens = (k: number) => g.box(e.r1 + 0.006, e.r1 + 0.01, op.y1 + 0.025, op.y1 + 0.037, LQ - 0.14 + k * 0.04 - 0.006, LQ - 0.14 + k * 0.04 + 0.006, 0.001);
+  const lampY = win.y1 + 0.05;
+  g.fixed("lp_indicator_panel", I.loadPort, "polymer_white", g.box(e.r1 + FRAME_PROUD, e.r1 + FRAME_PROUD + 0.004, lampY - 0.02, lampY + 0.02, LQ - 0.17, LQ + 0.17, 0.002), { cutaway: "keep", castShadow: false });
+  const lens = (k: number) => g.box(e.r1 + FRAME_PROUD + 0.004, e.r1 + FRAME_PROUD + 0.008, lampY - 0.007, lampY + 0.007, LQ - 0.14 + k * 0.04 - 0.008, LQ - 0.14 + k * 0.04 + 0.008, 0.001);
   const lensRefs = ["indicator_green", "indicator_green", "safety_marking", "safety_marking", "marking_red", "marking_red", "indicator_blue", "indicator_blue"] as const;
   for (const ref of new Set(lensRefs)) {
     const md = mergeMeshData(lensRefs.map((r, k) => (r === ref ? lens(k) : null)).filter((m): m is MeshData => !!m));
@@ -559,7 +627,12 @@ export function buildSlitGateValve(sink: PartSink, S: HandlingStationLayout, doo
   const bonnet = g.box(bonnetR0, bonnetR1, yb - SLIT_BONNET_HEIGHT, yb, -bonnetQ, bonnetQ, 0.004);
   sink.fixed("slit_valve_body", STATION_IDS.slitValve, "aluminum_machined", mergeMeshData([body, bonnet]), { cutaway: "hide-in-sector", azimuth: S.az });
   const act = g.cylY(0.028, yb - 0.21, yb - SLIT_BONNET_HEIGHT, actR, 0, 32, 0.003);
-  const rod = g.cylY(0.01, yb - 0.25, yb - 0.21, actR, 0, 16);
+  // cylinder head flange under the bonnet and a closed end cap with an air fitting (no free piston-rod end)
+  const rod = mergeMeshData([
+    g.cylY(0.034, yb - SLIT_BONNET_HEIGHT - 0.014, yb - SLIT_BONNET_HEIGHT, actR, 0, 32, 0.002),
+    g.cylY(0.032, yb - 0.226, yb - 0.206, actR, 0, 32, 0.003),
+    g.box(actR - 0.008, actR + 0.008, yb - 0.222, yb - 0.21, -0.046, -0.026, 0.002),
+  ]);
   // limit switch pair + cable of the gate status instrument (sensor body with bracket and cable)
   const swR = actR;
   const sw: MeshData[] = [g.box(swR - 0.012, swR + 0.012, yb - 0.2, yb - 0.06, 0.032, 0.036, 0.001)];

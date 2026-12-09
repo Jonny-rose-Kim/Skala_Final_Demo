@@ -12,6 +12,7 @@ import { Vector3, Quaternion } from "@babylonjs/core/Maths/math.vector";
 import type { Material } from "@babylonjs/core/Materials/material";
 import type { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial";
 import type { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
+// CascadedShadowGenerator extends ShadowGenerator (same addShadowCaster API)
 import type { Camera } from "@babylonjs/core/Cameras/camera";
 import type { PlasmaColorPreset, VisualSettings } from "../presentation/store";
 import type { AngularInterval, Vec3Tuple } from "../config/geometry";
@@ -37,6 +38,8 @@ export interface InstanceMeshMetadata {
   isPlasma?: boolean;
   isOverlay?: boolean;
   isMarker?: boolean;
+  /** Signal-tower lens colour (status lamps lit from the scripted preview). */
+  signal?: "red" | "amber" | "green" | "blue";
 }
 
 /** Scene-side effects of one instance (plasma volumes, overlays). Created by the effects registry. */
@@ -127,6 +130,14 @@ export class EquipmentInstance {
   private waferSurface: Material | null = null;
   readonly hasCovers: boolean;
 
+
+  /** Swap the base material of one built mesh (per-instance variants such as lit signal lenses); x-ray restores to it. */
+  replaceBaseMaterial(mesh: Mesh, material: Material): void {
+    const b = this.built.find((x) => x.mesh === mesh);
+    if (!b) return;
+    if (b.mesh.material === b.baseMaterial) b.mesh.material = material;
+    b.baseMaterial = material;
+  }
   constructor(
     readonly scene: Scene,
     readonly def: EquipmentInstanceDef,
@@ -199,7 +210,7 @@ export class EquipmentInstance {
       mesh.material = material;
       mesh.isPickable = part.pickable;
       mesh.receiveShadows = !part.isGlass;
-      const meta: InstanceMeshMetadata = { instanceId: def.instanceId, assetId: part.assetId, templateId: template.templateId, decorative: !part.pickable, azimuth: part.azimuth, isGlass: part.isGlass };
+      const meta: InstanceMeshMetadata = { instanceId: def.instanceId, assetId: part.assetId, templateId: template.templateId, decorative: !part.pickable, azimuth: part.azimuth, isGlass: part.isGlass, signal: part.signal };
       mesh.metadata = meta;
       if (shadow && part.castShadow && !part.isGlass) shadow.addShadowCaster(mesh, false);
       let cap: Mesh | null = null;

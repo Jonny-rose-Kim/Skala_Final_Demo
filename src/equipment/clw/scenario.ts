@@ -56,6 +56,7 @@ export function clwStandalonePreview(t: number, _seed: number, _animT: number, c
 export const CLW_STANDALONE_SCENARIO: ScenarioDefinition = {
   id: "clw08v2-transfer-v1",
   title: "CLW-08v2 (representative): closed FOUP transfer, Producer load port to Tactras load port",
+  shortTitle: "OHT · FOUP transfer (LP → LP)",
   titleKo: "CLW-08v2 FOUP 반송 (단독: Producer LP → Tactras LP)",
   kind: "standalone",
   templateId: CLW_TEMPLATE_ID,

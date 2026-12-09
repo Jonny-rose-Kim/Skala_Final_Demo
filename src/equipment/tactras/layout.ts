@@ -54,6 +54,9 @@ export interface TactrasConfig {
   peripherals: { rf_generator_size: Vec3Tuple; rf_generator_center: Vec3Tuple; matching_network_size: Vec3Tuple; matching_network_center: Vec3Tuple; gas_box_size: Vec3Tuple; gas_box_center: Vec3Tuple; mfc_block_size: Vec3Tuple; mfc_block_pitch: number; mfc_block_count: number; chiller_line_offset: [number, number] };
   frame: { leg_size: number; leg_radius: number; floor_y: number };
   station: HandlingStationConfig;
+  vacuum_stack: { note: string; apc_thickness: number; apc_body_height: number; apc_body_width: number; apc_housing_offset_z: number; elbow_run: number; turbo_top_gap: number; turbo_inlet_flange_diameter: number; turbo_body_diameter: number; turbo_height: number; foreline_diameter: number; backing_valve_size: Vec3Tuple };
+  utility_routing: { note: string; drop_z: number };
+  pm_electronics: { note: string; rack_center: Vec3Tuple; rack_size: Vec3Tuple; unit_count: number };
   tool: {
     note: string;
     pm01_box: { x0: number; x1: number; z0: number; z1: number; top_y: number };
@@ -64,6 +67,8 @@ export interface TactrasConfig {
 
 export interface TactrasLayout {
   cfg: TactrasConfig;
+  /** Exhaust stack in the radial frame of the exhaust port (x radial, z tangent): stub end, APC valve, elbow, turbo pump. */
+  vacuum: { stubEnd: number; apcX0: number; apcX1: number; turboX: number; turboTopY: number; turboBottomY: number; rTurbo: number; rInlet: number; rForeline: number; backingY: number };
   rInner: number;
   rOuter: number;
   rLinerIn: number;
@@ -156,6 +161,14 @@ export function deriveTactrasLayout(cfg: TactrasConfig): TactrasLayout {
     plasma: { bottomY: 0.004, topY: plateY0 - 0.004, radius: le.focus_ring_outer_diameter / 2 - 0.01, center: [0, (0.004 + plateY0 - 0.004) / 2, 0] },
     station,
     mfcCenters,
+    vacuum: (() => {
+      const v = cfg.vacuum_stack;
+      const stubEnd = rOuter + cfg.ports.exhaust.stub_length;
+      const apcX1 = stubEnd + v.apc_thickness;
+      const turboTopY = cfg.ports.exhaust.center_y - v.turbo_top_gap - cfg.ports.exhaust.bore_diameter / 2;
+      const turboBottomY = turboTopY - v.turbo_height;
+      return { stubEnd, apcX0: stubEnd, apcX1, turboX: apcX1 + v.elbow_run, turboTopY, turboBottomY, rTurbo: v.turbo_body_diameter / 2, rInlet: v.turbo_inlet_flange_diameter / 2, rForeline: v.foreline_diameter / 2, backingY: turboBottomY - 0.12 };
+    })(),
     floorY,
     tool: { pm01: { x0: t.pm01_box.x0, x1: t.pm01_box.x1, z0: t.pm01_box.z0, z1: t.pm01_box.z1, y0: floorY, y1: t.pm01_box.top_y }, idleModules: t.idle_modules.map((m) => ({ ...m, center: [m.center[0], floorY + m.size[1] / 2, m.center[2]] as Vec3Tuple })), idleLoadPortsQ: t.idle_load_ports_q },
   };
@@ -199,5 +212,27 @@ export function validateTactrasConfig(cfg: TactrasConfig = TACTRAS_CONFIG): Vali
       must(m.center[0] - m.size[0] / 2 >= -L.station.efem.r0 + 0.01, `${m.moduleId} must stay behind the EFEM`);
     }
   }
+  // exhaust stack: port faces +X so the stack hangs inside PM-01 beside the RF generator; turbo above the floor
+  const V = L.vacuum;
+  const ex = L.ports.exhaust;
+  must(Math.abs(Math.sin(ex.azimuth)) < 1e-6 && Math.cos(ex.azimuth) > 0, "exhaust port must face +X (vacuum stack toward the PM-01 rear)");
+  must(ex.centerY < cfg.baffle.y - cfg.baffle.thickness, "exhaust port must sit below the exhaust plate");
+  must(V.turboX + V.rInlet < L.tool.pm01.x1 - 0.02, "turbo pump must fit inside PM-01");
+  must(V.backingY - cfg.vacuum_stack.backing_valve_size[1] / 2 > L.floorY + 0.03, "backing valve must stay above the fab floor");
+  const rf = cfg.peripherals.rf_generator_center;
+  const rs = cfg.peripherals.rf_generator_size;
+  must(V.turboBottomY > rf[1] + rs[1] / 2 + 0.02 || Math.abs(rf[2]) - rs[2] / 2 > V.rInlet + 0.02, "turbo pump must clear the RF generator");
+  must(Math.abs(cfg.utility_routing.drop_z) > V.rInlet + 0.05, "He / coolant drops must clear the turbo pump");
+  // floor-standing units: the generator stands on its 12 mm feet, the rack on 30 mm leveling feet; the bottom match
+  // stands on cross rails resting on the frame's lower braces (top = floor + 2 mm + 0.12 m + 0.4 leg)
+  const near = (a: number, b: number) => Math.abs(a - b) < 0.002;
+  must(near(rf[1] - rs[1] / 2 - 0.012, L.floorY), "RF generator must stand on the fab floor (12 mm feet)");
+  const pe = cfg.pm_electronics;
+  must(near(pe.rack_center[1] - pe.rack_size[1] / 2 - 0.03, L.floorY), "PM electronics rack must stand on the fab floor (30 mm leveling feet)");
+  const mc = cfg.peripherals.matching_network_center;
+  const ms = cfg.peripherals.matching_network_size;
+  must(near(mc[1] - ms[1] / 2, L.floorY + 0.002 + 0.12 + cfg.frame.leg_size * 0.4), "bottom match must stand on the rails at the frame's lower brace");
+  must(ms[0] / 2 < cfg.frame.leg_radius * Math.SQRT1_2 - cfg.frame.leg_size / 2 - 0.02 && ms[2] / 2 < cfg.frame.leg_radius * Math.SQRT1_2 - cfg.frame.leg_size / 2, "bottom match must fit between the frame legs");
+  must(mc[1] + ms[1] / 2 + 0.05 < L.floorBottomY - 0.16 - le.coolant_line_diameter, "bottom match must stay below the He / coolant line bends");
   return { errors, warnings };
 }

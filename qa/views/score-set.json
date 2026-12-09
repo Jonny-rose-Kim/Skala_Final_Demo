@@ -1,0 +1,360 @@
+[
+ {
+  "id": "F01_bay_overview",
+  "overview": true,
+  "scenario": "route-dep-etch-clean-v1",
+  "time": 100,
+  "cam": [
+   205,
+   56,
+   15.5,
+   [
+    -0.2,
+    0.2,
+    -0.4
+   ]
+  ],
+  "ui": true
+ },
+ {
+  "id": "F02_producer_front",
+  "instance": "PRODUCER-01",
+  "mode": "assembled",
+  "scenario": "route-dep-etch-clean-v1",
+  "time": 40,
+  "local": true,
+  "cam": [
+   195,
+   82,
+   2.2,
+   [
+    -2.62,
+    0.35,
+    0.15
+   ]
+  ],
+  "ui": false
+ },
+ {
+  "id": "F03_producer_twin_cutaway",
+  "instance": "PRODUCER-01",
+  "mode": "cutaway",
+  "cutaway": {
+   "azimuthDeg": 285,
+   "sweepDeg": 95
+  },
+  "scenario": "route-dep-etch-clean-v1",
+  "time": 37,
+  "local": true,
+  "cam": [
+   288,
+   72,
+   1.35,
+   [
+    0.0,
+    0.1,
+    0.2
+   ]
+  ],
+  "ui": false
+ },
+ {
+  "id": "F04_producer_shared_exhaust",
+  "instance": "PRODUCER-01",
+  "mode": "assembled",
+  "covers": "removed",
+  "scenario": "route-dep-etch-clean-v1",
+  "time": 37,
+  "local": true,
+  "cam": [
+   300,
+   95,
+   1.6,
+   [
+    0.0,
+    -0.3,
+    0.36
+   ]
+  ],
+  "ui": false
+ },
+ {
+  "id": "F05_producer_top_rps",
+  "instance": "PRODUCER-01",
+  "mode": "assembled",
+  "covers": "removed",
+  "scenario": "route-dep-etch-clean-v1",
+  "time": 37,
+  "local": true,
+  "cam": [
+   330,
+   40,
+   2.0,
+   [
+    0.1,
+    0.3,
+    0.36
+   ]
+  ],
+  "ui": false
+ },
+ {
+  "id": "F06_tactras_pm_cutaway",
+  "instance": "ETCH-01",
+  "mode": "cutaway",
+  "cutaway": {
+   "azimuthDeg": 280,
+   "sweepDeg": 100
+  },
+  "scenario": "route-dep-etch-clean-v1",
+  "time": 152,
+  "local": true,
+  "cam": [
+   288,
+   72,
+   1.5,
+   [
+    0.0,
+    0.0,
+    0.0
+   ]
+  ],
+  "ui": false
+ },
+ {
+  "id": "F07_tactras_vacuum_stack",
+  "instance": "ETCH-01",
+  "mode": "assembled",
+  "covers": "removed",
+  "scenario": "route-dep-etch-clean-v1",
+  "time": 152,
+  "local": true,
+  "cam": [
+   300,
+   88,
+   2.0,
+   [
+    0.45,
+    -0.35,
+    0.0
+   ]
+  ],
+  "ui": false
+ },
+ {
+  "id": "F08_tactras_rack",
+  "instance": "ETCH-01",
+  "mode": "assembled",
+  "covers": "removed",
+  "scenario": "route-dep-etch-clean-v1",
+  "time": 152,
+  "local": true,
+  "cam": [
+   60,
+   80,
+   1.8,
+   [
+    0.55,
+    -0.2,
+    0.3
+   ]
+  ],
+  "ui": false
+ },
+ {
+  "id": "F09_cellesta_chamber_cutaway",
+  "instance": "CLEAN-01",
+  "mode": "cutaway",
+  "cutaway": {
+   "azimuthDeg": 200,
+   "sweepDeg": 110
+  },
+  "scenario": "route-dep-etch-clean-v1",
+  "time": 263,
+  "local": true,
+  "cam": [
+   200,
+   60,
+   1.4,
+   [
+    0.0,
+    0.1,
+    0.0
+   ]
+  ],
+  "ui": false
+ },
+ {
+  "id": "F10_cellesta_cup_section",
+  "instance": "CLEAN-01",
+  "mode": "cutaway",
+  "cutaway": {
+   "azimuthDeg": 255,
+   "sweepDeg": 100
+  },
+  "scenario": "route-dep-etch-clean-v1",
+  "time": 263,
+  "local": true,
+  "cam": [
+   255,
+   78,
+   0.62,
+   [
+    0.0,
+    -0.06,
+    0.0
+   ]
+  ],
+  "ui": false
+ },
+ {
+  "id": "F11_module_side_signage",
+  "instance": "PRODUCER-01",
+  "mode": "assembled",
+  "scenario": "route-dep-etch-clean-v1",
+  "time": 40,
+  "local": true,
+  "cam": [
+   260,
+   80,
+   2.6,
+   [
+    0.2,
+    0.2,
+    -0.66
+   ]
+  ],
+  "ui": false
+ },
+ {
+  "id": "F12_hud_cutaway_ui",
+  "instance": "PRODUCER-01",
+  "mode": "cutaway",
+  "cutaway": {
+   "azimuthDeg": 285,
+   "sweepDeg": 95
+  },
+  "scenario": "route-dep-etch-clean-v1",
+  "time": 37,
+  "local": true,
+  "cam": [
+   290,
+   64,
+   2.2,
+   [
+    0.0,
+    0.05,
+    0.3
+   ]
+  ],
+  "ui": true
+ },
+ {
+  "id": "F13_cellesta_under_deck",
+  "instance": "CLEAN-01",
+  "mode": "cutaway",
+  "cutaway": {
+   "azimuthDeg": 255,
+   "sweepDeg": 100
+  },
+  "scenario": "route-dep-etch-clean-v1",
+  "time": 263,
+  "local": true,
+  "cam": [
+   255,
+   95,
+   0.9,
+   [
+    0.0,
+    -0.4,
+    0.05
+   ]
+  ],
+  "ui": false
+ },
+ {
+  "id": "H1_bay_eye_level",
+  "overview": false,
+  "instance": "ETCH-01",
+  "mode": "assembled",
+  "scenario": "route-dep-etch-clean-v1",
+  "time": 120,
+  "local": true,
+  "cam": [
+   205,
+   84,
+   5.5,
+   [
+    -3.0,
+    0.6,
+    0.0
+   ]
+  ],
+  "ui": false
+ },
+ {
+  "id": "H2_producer_hero",
+  "instance": "PRODUCER-01",
+  "mode": "assembled",
+  "scenario": "route-dep-etch-clean-v1",
+  "time": 40,
+  "local": true,
+  "cam": [
+   225,
+   78,
+   3.6,
+   [
+    -1.6,
+    0.4,
+    0.2
+   ]
+  ],
+  "ui": false
+ },
+ {
+  "id": "H3_tactras_hero_cut",
+  "instance": "ETCH-01",
+  "mode": "cutaway",
+  "cutaway": {
+   "azimuthDeg": 280,
+   "sweepDeg": 100
+  },
+  "scenario": "route-dep-etch-clean-v1",
+  "time": 152,
+  "local": true,
+  "cam": [
+   285,
+   72,
+   0.95,
+   [
+    0.0,
+    0.0,
+    0.0
+   ]
+  ],
+  "ui": false
+ },
+ {
+  "id": "H4_cellesta_hero_cut",
+  "instance": "CLEAN-01",
+  "mode": "cutaway",
+  "cutaway": {
+   "azimuthDeg": 255,
+   "sweepDeg": 100
+  },
+  "scenario": "route-dep-etch-clean-v1",
+  "time": 263,
+  "local": true,
+  "cam": [
+   250,
+   66,
+   1.1,
+   [
+    0.0,
+    0.05,
+    0.0
+   ]
+  ],
+  "ui": false
+ }
+]

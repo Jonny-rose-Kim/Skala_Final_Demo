@@ -35,7 +35,7 @@
       "materials": [
         "paint_offwhite"
       ],
-      "triangles": 376,
+      "triangles": 620,
       "boundsInstance": {
         "min": [
           0.654,
@@ -46,6 +46,66 @@
           1.466,
           1.1716,
           1.404
+        ]
+      }
+    },
+    {
+      "node": "chemical_cabinet.emo.emo_red",
+      "parent": "cellesta_i_md_clean_300__root",
+      "assetId": "chemical_cabinet",
+      "partKey": "chemical_cabinet.emo.emo_red",
+      "materialRef": "marking_red",
+      "cutaway": "keep",
+      "cover": false,
+      "lod": "",
+      "jointId": "",
+      "pickable": true,
+      "castShadow": false,
+      "isGlass": false,
+      "materials": [
+        "emo_red"
+      ],
+      "triangles": 1232,
+      "boundsInstance": {
+        "min": [
+          0.69,
+          -0.108,
+          -1.4495
+        ],
+        "max": [
+          0.75,
+          -0.048,
+          1.4495
+        ]
+      }
+    },
+    {
+      "node": "chemical_cabinet.emo.emo_yellow",
+      "parent": "cellesta_i_md_clean_300__root",
+      "assetId": "chemical_cabinet",
+      "partKey": "chemical_cabinet.emo.emo_yellow",
+      "materialRef": "safety_marking",
+      "cutaway": "keep",
+      "cover": false,
+      "lod": "",
+      "jointId": "",
+      "pickable": true,
+      "castShadow": false,
+      "isGlass": false,
+      "materials": [
+        "emo_yellow"
+      ],
+      "triangles": 664,
+      "boundsInstance": {
+        "min": [
+          0.686,
+          -0.112,
+          -1.4205
+        ],
+        "max": [
+          0.754,
+          -0.044,
+          1.4205
         ]
       }
     },
@@ -230,6 +290,36 @@
       }
     },
     {
+      "node": "chemical_cabinet.signage.signage",
+      "parent": "cellesta_i_md_clean_300__root",
+      "assetId": "chemical_cabinet",
+      "partKey": "chemical_cabinet.signage.signage",
+      "materialRef": "painted_offwhite",
+      "cutaway": "keep",
+      "cover": false,
+      "lod": "fine",
+      "jointId": "",
+      "pickable": false,
+      "castShadow": false,
+      "isGlass": false,
+      "materials": [
+        "signage"
+      ],
+      "triangles": 26,
+      "boundsInstance": {
+        "min": [
+          0.665,
+          -0.249,
+          -1.407
+        ],
+        "max": [
+          1.582,
+          1.3477,
+          1.407
+        ]
+      }
+    },
+    {
       "node": "chemical_cabinet.top.paint_offwhite",
       "parent": "cellesta_i_md_clean_300__root",
       "assetId": "chemical_cabinet",
@@ -256,6 +346,66 @@
           1.498,
           1.45,
           1.378
+        ]
+      }
+    },
+    {
+      "node": "chemical_cabinet.utility.paint_graphite",
+      "parent": "cellesta_i_md_clean_300__root",
+      "assetId": "chemical_cabinet",
+      "partKey": "chemical_cabinet.utility.paint_graphite",
+      "materialRef": "painted_dark",
+      "cutaway": "keep",
+      "cover": false,
+      "lod": "fine",
+      "jointId": "",
+      "pickable": true,
+      "castShadow": false,
+      "isGlass": false,
+      "materials": [
+        "paint_graphite"
+      ],
+      "triangles": 528,
+      "boundsInstance": {
+        "min": [
+          1.5,
+          -0.61,
+          -1.158
+        ],
+        "max": [
+          1.545,
+          1.22,
+          -0.874
+        ]
+      }
+    },
+    {
+      "node": "chemical_cabinet.utility.stainless",
+      "parent": "cellesta_i_md_clean_300__root",
+      "assetId": "chemical_cabinet",
+      "partKey": "chemical_cabinet.utility.stainless",
+      "materialRef": "stainless",
+      "cutaway": "keep",
+      "cover": false,
+      "lod": "",
+      "jointId": "",
+      "pickable": true,
+      "castShadow": true,
+      "isGlass": false,
+      "materials": [
+        "stainless"
+      ],
+      "triangles": 848,
+      "boundsInstance": {
+        "min": [
+          1.5105,
+          -0.85,
+          -1.152
+        ],
+        "max": [
+          1.5795,
+          1.41,
+          -0.88
         ]
       }
     },
@@ -350,6 +500,36 @@
       }
     },
     {
+      "node": "idle_load_ports.deck.paint_lightgray",
+      "parent": "cellesta_i_md_clean_300__root",
+      "assetId": "idle_load_ports",
+      "partKey": "idle_load_ports.deck.paint_lightgray",
+      "materialRef": "polymer_gray",
+      "cutaway": "keep",
+      "cover": false,
+      "lod": "",
+      "jointId": "",
+      "pickable": true,
+      "castShadow": true,
+      "isGlass": false,
+      "materials": [
+        "paint_lightgray"
+      ],
+      "triangles": 324,
+      "boundsInstance": {
+        "min": [
+          -2.98,
+          -0.08,
+          -0.725
+        ],
+        "max": [
+          -2.54,
+          -0.05,
+          1.23
+        ]
+      }
+    },
+    {
       "node": "idle_load_ports.deck.stainless",
       "parent": "cellesta_i_md_clean_300__root",
       "assetId": "idle_load_ports",
@@ -365,17 +545,17 @@
       "materials": [
         "stainless"
       ],
-      "triangles": 1164,
+      "triangles": 840,
       "boundsInstance": {
         "min": [
-          -2.98,
-          -0.08,
-          -0.725
+          -2.766,
+          -0.05,
+          -0.631
         ],
         "max": [
-          -2.54,
+          -2.704,
           -0.038,
-          1.23
+          1.136
         ]
       }
     },
@@ -398,12 +578,12 @@
       "triangles": 324,
       "boundsInstance": {
         "min": [
-          -2.582,
+          -2.572,
           -0.015,
           -0.685
         ],
         "max": [
-          -2.57,
+          -2.56,
           0.285,
           1.19
         ]
@@ -428,7 +608,7 @@
       "triangles": 564,
       "boundsInstance": {
         "min": [
-          -2.57,
+          -2.56,
           -0.83,
           -0.745
         ],
@@ -458,12 +638,12 @@
       "triangles": 132,
       "boundsInstance": {
         "min": [
-          -2.574,
+          -2.564,
           0.358,
           -0.525
         ],
         "max": [
-          -2.57,
+          -2.56,
           0.372,
           1.03
         ]
@@ -488,12 +668,12 @@
       "triangles": 132,
       "boundsInstance": {
         "min": [
-          -2.574,
+          -2.564,
           0.358,
           -0.465
         ],
         "max": [
-          -2.57,
+          -2.56,
           0.372,
           1.09
         ]
@@ -518,12 +698,12 @@
       "triangles": 132,
       "boundsInstance": {
         "min": [
-          -2.574,
+          -2.564,
           0.358,
           -0.585
         ],
         "max": [
-          -2.57,
+          -2.56,
           0.372,
           0.97
         ]
@@ -545,7 +725,7 @@
       "materials": [
         "paint_offwhite"
       ],
-      "triangles": 376,
+      "triangles": 620,
       "boundsInstance": {
         "min": [
           -0.366,
@@ -556,6 +736,66 @@
           0.546,
           0.7316,
           0.524
+        ]
+      }
+    },
+    {
+      "node": "pm01_enclosure.emo.emo_red",
+      "parent": "cellesta_i_md_clean_300__root",
+      "assetId": "pm01_enclosure",
+      "partKey": "pm01_enclosure.emo.emo_red",
+      "materialRef": "marking_red",
+      "cutaway": "keep",
+      "cover": true,
+      "lod": "",
+      "jointId": "",
+      "pickable": true,
+      "castShadow": false,
+      "isGlass": false,
+      "materials": [
+        "emo_red"
+      ],
+      "triangles": 1232,
+      "boundsInstance": {
+        "min": [
+          -0.33,
+          -0.108,
+          -0.5695
+        ],
+        "max": [
+          -0.27,
+          -0.048,
+          0.5695
+        ]
+      }
+    },
+    {
+      "node": "pm01_enclosure.emo.emo_yellow",
+      "parent": "cellesta_i_md_clean_300__root",
+      "assetId": "pm01_enclosure",
+      "partKey": "pm01_enclosure.emo.emo_yellow",
+      "materialRef": "safety_marking",
+      "cutaway": "keep",
+      "cover": true,
+      "lod": "",
+      "jointId": "",
+      "pickable": true,
+      "castShadow": false,
+      "isGlass": false,
+      "materials": [
+        "emo_yellow"
+      ],
+      "triangles": 664,
+      "boundsInstance": {
+        "min": [
+          -0.334,
+          -0.112,
+          -0.5405
+        ],
+        "max": [
+          -0.266,
+          -0.044,
+          0.5405
         ]
       }
     },
@@ -740,6 +980,36 @@
       }
     },
     {
+      "node": "pm01_enclosure.signage.signage",
+      "parent": "cellesta_i_md_clean_300__root",
+      "assetId": "pm01_enclosure",
+      "partKey": "pm01_enclosure.signage.signage",
+      "materialRef": "painted_offwhite",
+      "cutaway": "keep",
+      "cover": true,
+      "lod": "fine",
+      "jointId": "",
+      "pickable": false,
+      "castShadow": false,
+      "isGlass": false,
+      "materials": [
+        "signage"
+      ],
+      "triangles": 26,
+      "boundsInstance": {
+        "min": [
+          -0.355,
+          -0.399,
+          -0.527
+        ],
+        "max": [
+          0.657,
+          0.8777,
+          0.527
+        ]
+      }
+    },
+    {
       "node": "pm01_enclosure.top.paint_offwhite",
       "parent": "cellesta_i_md_clean_300__root",
       "assetId": "pm01_enclosure",
@@ -766,6 +1036,66 @@
           0.578,
           0.95,
           0.498
+        ]
+      }
+    },
+    {
+      "node": "pm01_enclosure.utility.paint_graphite",
+      "parent": "cellesta_i_md_clean_300__root",
+      "assetId": "pm01_enclosure",
+      "partKey": "pm01_enclosure.utility.paint_graphite",
+      "materialRef": "painted_dark",
+      "cutaway": "keep",
+      "cover": true,
+      "lod": "fine",
+      "jointId": "",
+      "pickable": true,
+      "castShadow": false,
+      "isGlass": false,
+      "materials": [
+        "paint_graphite"
+      ],
+      "triangles": 528,
+      "boundsInstance": {
+        "min": [
+          0.58,
+          -0.61,
+          -0.276
+        ],
+        "max": [
+          0.625,
+          0.72,
+          0.001
+        ]
+      }
+    },
+    {
+      "node": "pm01_enclosure.utility.stainless",
+      "parent": "cellesta_i_md_clean_300__root",
+      "assetId": "pm01_enclosure",
+      "partKey": "pm01_enclosure.utility.stainless",
+      "materialRef": "stainless",
+      "cutaway": "keep",
+      "cover": true,
+      "lod": "",
+      "jointId": "",
+      "pickable": true,
+      "castShadow": true,
+      "isGlass": false,
+      "materials": [
+        "stainless"
+      ],
+      "triangles": 848,
+      "boundsInstance": {
+        "min": [
+          0.5955,
+          -0.85,
+          -0.27
+        ],
+        "max": [
+          0.6545,
+          0.91,
+          -0.005
         ]
       }
     },
@@ -845,7 +1175,7 @@
       "materials": [
         "paint_offwhite"
       ],
-      "triangles": 376,
+      "triangles": 620,
       "boundsInstance": {
         "min": [
           -1.416,
@@ -856,6 +1186,66 @@
           -0.464,
           1.1716,
           -1.382
+        ]
+      }
+    },
+    {
+      "node": "pm02_enclosure.emo.emo_red",
+      "parent": "cellesta_i_md_clean_300__root",
+      "assetId": "pm02_enclosure",
+      "partKey": "pm02_enclosure.emo.emo_red",
+      "materialRef": "marking_red",
+      "cutaway": "keep",
+      "cover": true,
+      "lod": "",
+      "jointId": "",
+      "pickable": true,
+      "castShadow": false,
+      "isGlass": false,
+      "materials": [
+        "emo_red"
+      ],
+      "triangles": 616,
+      "boundsInstance": {
+        "min": [
+          -1.38,
+          -0.108,
+          -1.4495
+        ],
+        "max": [
+          -1.32,
+          -0.048,
+          -1.4195
+        ]
+      }
+    },
+    {
+      "node": "pm02_enclosure.emo.emo_yellow",
+      "parent": "cellesta_i_md_clean_300__root",
+      "assetId": "pm02_enclosure",
+      "partKey": "pm02_enclosure.emo.emo_yellow",
+      "materialRef": "safety_marking",
+      "cutaway": "keep",
+      "cover": true,
+      "lod": "",
+      "jointId": "",
+      "pickable": true,
+      "castShadow": false,
+      "isGlass": false,
+      "materials": [
+        "emo_yellow"
+      ],
+      "triangles": 332,
+      "boundsInstance": {
+        "min": [
+          -1.384,
+          -0.112,
+          -1.4205
+        ],
+        "max": [
+          -1.316,
+          -0.044,
+          -1.4065
         ]
       }
     },
@@ -980,6 +1370,36 @@
       }
     },
     {
+      "node": "pm02_enclosure.interior.paint_interior",
+      "parent": "cellesta_i_md_clean_300__root",
+      "assetId": "pm02_enclosure",
+      "partKey": "pm02_enclosure.interior.paint_interior",
+      "materialRef": "painted_dark",
+      "cutaway": "keep",
+      "cover": true,
+      "lod": "",
+      "jointId": "",
+      "pickable": true,
+      "castShadow": false,
+      "isGlass": false,
+      "materials": [
+        "paint_interior"
+      ],
+      "triangles": 108,
+      "boundsInstance": {
+        "min": [
+          -1.37,
+          -0.79,
+          -1.3
+        ],
+        "max": [
+          -0.51,
+          1.37,
+          -0.6
+        ]
+      }
+    },
+    {
       "node": "pm02_enclosure.kick.paint_graphite",
       "parent": "cellesta_i_md_clean_300__root",
       "assetId": "pm02_enclosure",
@@ -1036,6 +1456,36 @@
           -0.43,
           1.448,
           -0.52
+        ]
+      }
+    },
+    {
+      "node": "pm02_enclosure.signage.signage",
+      "parent": "cellesta_i_md_clean_300__root",
+      "assetId": "pm02_enclosure",
+      "partKey": "pm02_enclosure.signage.signage",
+      "materialRef": "painted_offwhite",
+      "cutaway": "keep",
+      "cover": true,
+      "lod": "fine",
+      "jointId": "",
+      "pickable": false,
+      "castShadow": false,
+      "isGlass": false,
+      "materials": [
+        "signage"
+      ],
+      "triangles": 14,
+      "boundsInstance": {
+        "min": [
+          -1.405,
+          -0.249,
+          -1.407
+        ],
+        "max": [
+          -0.4285,
+          1.3477,
+          -1.225
         ]
       }
     },
@@ -1145,7 +1595,7 @@
       "materials": [
         "paint_offwhite"
       ],
-      "triangles": 188,
+      "triangles": 432,
       "boundsInstance": {
         "min": [
           -0.346,
@@ -1156,6 +1606,66 @@
           0.546,
           1.1716,
           -1.382
+        ]
+      }
+    },
+    {
+      "node": "pm03_enclosure.emo.emo_red",
+      "parent": "cellesta_i_md_clean_300__root",
+      "assetId": "pm03_enclosure",
+      "partKey": "pm03_enclosure.emo.emo_red",
+      "materialRef": "marking_red",
+      "cutaway": "keep",
+      "cover": true,
+      "lod": "",
+      "jointId": "",
+      "pickable": true,
+      "castShadow": false,
+      "isGlass": false,
+      "materials": [
+        "emo_red"
+      ],
+      "triangles": 616,
+      "boundsInstance": {
+        "min": [
+          -0.31,
+          -0.108,
+          -1.4495
+        ],
+        "max": [
+          -0.25,
+          -0.048,
+          -1.4195
+        ]
+      }
+    },
+    {
+      "node": "pm03_enclosure.emo.emo_yellow",
+      "parent": "cellesta_i_md_clean_300__root",
+      "assetId": "pm03_enclosure",
+      "partKey": "pm03_enclosure.emo.emo_yellow",
+      "materialRef": "safety_marking",
+      "cutaway": "keep",
+      "cover": true,
+      "lod": "",
+      "jointId": "",
+      "pickable": true,
+      "castShadow": false,
+      "isGlass": false,
+      "materials": [
+        "emo_yellow"
+      ],
+      "triangles": 332,
+      "boundsInstance": {
+        "min": [
+          -0.314,
+          -0.112,
+          -1.4205
+        ],
+        "max": [
+          -0.246,
+          -0.044,
+          -1.4065
         ]
       }
     },
@@ -1280,6 +1790,36 @@
       }
     },
     {
+      "node": "pm03_enclosure.interior.paint_interior",
+      "parent": "cellesta_i_md_clean_300__root",
+      "assetId": "pm03_enclosure",
+      "partKey": "pm03_enclosure.interior.paint_interior",
+      "materialRef": "painted_dark",
+      "cutaway": "keep",
+      "cover": true,
+      "lod": "",
+      "jointId": "",
+      "pickable": true,
+      "castShadow": false,
+      "isGlass": false,
+      "materials": [
+        "paint_interior"
+      ],
+      "triangles": 108,
+      "boundsInstance": {
+        "min": [
+          -0.3,
+          -0.79,
+          -1.3
+        ],
+        "max": [
+          0.5,
+          1.37,
+          -0.6
+        ]
+      }
+    },
+    {
       "node": "pm03_enclosure.kick.paint_graphite",
       "parent": "cellesta_i_md_clean_300__root",
       "assetId": "pm03_enclosure",
@@ -1336,6 +1876,36 @@
           0.58,
           1.448,
           -0.52
+        ]
+      }
+    },
+    {
+      "node": "pm03_enclosure.signage.signage",
+      "parent": "cellesta_i_md_clean_300__root",
+      "assetId": "pm03_enclosure",
+      "partKey": "pm03_enclosure.signage.signage",
+      "materialRef": "painted_offwhite",
+      "cutaway": "keep",
+      "cover": true,
+      "lod": "fine",
+      "jointId": "",
+      "pickable": false,
+      "castShadow": false,
+      "isGlass": false,
+      "materials": [
+        "signage"
+      ],
+      "triangles": 10,
+      "boundsInstance": {
+        "min": [
+          -0.335,
+          -0.249,
+          -1.407
+        ],
+        "max": [
+          0.5815,
+          1.3477,
+          -1.225
         ]
       }
     },
@@ -1460,6 +2030,66 @@
       }
     },
     {
+      "node": "pm04_enclosure.emo.emo_red",
+      "parent": "cellesta_i_md_clean_300__root",
+      "assetId": "pm04_enclosure",
+      "partKey": "pm04_enclosure.emo.emo_red",
+      "materialRef": "marking_red",
+      "cutaway": "keep",
+      "cover": true,
+      "lod": "",
+      "jointId": "",
+      "pickable": true,
+      "castShadow": false,
+      "isGlass": false,
+      "materials": [
+        "emo_red"
+      ],
+      "triangles": 616,
+      "boundsInstance": {
+        "min": [
+          -1.38,
+          -0.108,
+          1.4195
+        ],
+        "max": [
+          -1.32,
+          -0.048,
+          1.4495
+        ]
+      }
+    },
+    {
+      "node": "pm04_enclosure.emo.emo_yellow",
+      "parent": "cellesta_i_md_clean_300__root",
+      "assetId": "pm04_enclosure",
+      "partKey": "pm04_enclosure.emo.emo_yellow",
+      "materialRef": "safety_marking",
+      "cutaway": "keep",
+      "cover": true,
+      "lod": "",
+      "jointId": "",
+      "pickable": true,
+      "castShadow": false,
+      "isGlass": false,
+      "materials": [
+        "emo_yellow"
+      ],
+      "triangles": 332,
+      "boundsInstance": {
+        "min": [
+          -1.384,
+          -0.112,
+          1.4065
+        ],
+        "max": [
+          -1.316,
+          -0.044,
+          1.4205
+        ]
+      }
+    },
+    {
       "node": "pm04_enclosure.feet.rubber",
       "parent": "cellesta_i_md_clean_300__root",
       "assetId": "pm04_enclosure",
@@ -1580,6 +2210,36 @@
       }
     },
     {
+      "node": "pm04_enclosure.interior.paint_interior",
+      "parent": "cellesta_i_md_clean_300__root",
+      "assetId": "pm04_enclosure",
+      "partKey": "pm04_enclosure.interior.paint_interior",
+      "materialRef": "painted_dark",
+      "cutaway": "keep",
+      "cover": true,
+      "lod": "",
+      "jointId": "",
+      "pickable": true,
+      "castShadow": false,
+      "isGlass": false,
+      "materials": [
+        "paint_interior"
+      ],
+      "triangles": 108,
+      "boundsInstance": {
+        "min": [
+          -1.37,
+          -0.79,
+          0.6
+        ],
+        "max": [
+          -0.51,
+          1.37,
+          1.3
+        ]
+      }
+    },
+    {
       "node": "pm04_enclosure.kick.paint_graphite",
       "parent": "cellesta_i_md_clean_300__root",
       "assetId": "pm04_enclosure",
@@ -1636,6 +2296,36 @@
           -0.43,
           1.448,
           1.38
+        ]
+      }
+    },
+    {
+      "node": "pm04_enclosure.signage.signage",
+      "parent": "cellesta_i_md_clean_300__root",
+      "assetId": "pm04_enclosure",
+      "partKey": "pm04_enclosure.signage.signage",
+      "materialRef": "painted_offwhite",
+      "cutaway": "keep",
+      "cover": true,
+      "lod": "fine",
+      "jointId": "",
+      "pickable": false,
+      "castShadow": false,
+      "isGlass": false,
+      "materials": [
+        "signage"
+      ],
+      "triangles": 14,
+      "boundsInstance": {
+        "min": [
+          -1.405,
+          -0.249,
+          0.605
+        ],
+        "max": [
+          -0.4285,
+          1.3477,
+          1.407
         ]
       }
     },
@@ -1726,6 +2416,66 @@
           0.546,
           1.1716,
           1.404
+        ]
+      }
+    },
+    {
+      "node": "pm05_enclosure.emo.emo_red",
+      "parent": "cellesta_i_md_clean_300__root",
+      "assetId": "pm05_enclosure",
+      "partKey": "pm05_enclosure.emo.emo_red",
+      "materialRef": "marking_red",
+      "cutaway": "keep",
+      "cover": true,
+      "lod": "",
+      "jointId": "",
+      "pickable": true,
+      "castShadow": false,
+      "isGlass": false,
+      "materials": [
+        "emo_red"
+      ],
+      "triangles": 616,
+      "boundsInstance": {
+        "min": [
+          -0.31,
+          -0.108,
+          1.4195
+        ],
+        "max": [
+          -0.25,
+          -0.048,
+          1.4495
+        ]
+      }
+    },
+    {
+      "node": "pm05_enclosure.emo.emo_yellow",
+      "parent": "cellesta_i_md_clean_300__root",
+      "assetId": "pm05_enclosure",
+      "partKey": "pm05_enclosure.emo.emo_yellow",
+      "materialRef": "safety_marking",
+      "cutaway": "keep",
+      "cover": true,
+      "lod": "",
+      "jointId": "",
+      "pickable": true,
+      "castShadow": false,
+      "isGlass": false,
+      "materials": [
+        "emo_yellow"
+      ],
+      "triangles": 332,
+      "boundsInstance": {
+        "min": [
+          -0.314,
+          -0.112,
+          1.4065
+        ],
+        "max": [
+          -0.246,
+          -0.044,
+          1.4205
         ]
       }
     },
@@ -1850,6 +2600,36 @@
       }
     },
     {
+      "node": "pm05_enclosure.interior.paint_interior",
+      "parent": "cellesta_i_md_clean_300__root",
+      "assetId": "pm05_enclosure",
+      "partKey": "pm05_enclosure.interior.paint_interior",
+      "materialRef": "painted_dark",
+      "cutaway": "keep",
+      "cover": true,
+      "lod": "",
+      "jointId": "",
+      "pickable": true,
+      "castShadow": false,
+      "isGlass": false,
+      "materials": [
+        "paint_interior"
+      ],
+      "triangles": 108,
+      "boundsInstance": {
+        "min": [
+          -0.3,
+          -0.79,
+          0.6
+        ],
+        "max": [
+          0.5,
+          1.37,
+          1.3
+        ]
+      }
+    },
+    {
       "node": "pm05_enclosure.kick.paint_graphite",
       "parent": "cellesta_i_md_clean_300__root",
       "assetId": "pm05_enclosure",
@@ -1906,6 +2686,36 @@
           0.58,
           1.448,
           1.38
+        ]
+      }
+    },
+    {
+      "node": "pm05_enclosure.signage.signage",
+      "parent": "cellesta_i_md_clean_300__root",
+      "assetId": "pm05_enclosure",
+      "partKey": "pm05_enclosure.signage.signage",
+      "materialRef": "painted_offwhite",
+      "cutaway": "keep",
+      "cover": true,
+      "lod": "fine",
+      "jointId": "",
+      "pickable": false,
+      "castShadow": false,
+      "isGlass": false,
+      "materials": [
+        "signage"
+      ],
+      "triangles": 10,
+      "boundsInstance": {
+        "min": [
+          -0.335,
+          -0.249,
+          0.605
+        ],
+        "max": [
+          0.5815,
+          1.3477,
+          1.407
         ]
       }
     },

@@ -169,6 +169,8 @@ export type ScenarioKind = "standalone" | "linked";
 export interface ScenarioDefinition {
   id: string;
   title: string;
+  /** Compact label for the scenario selector (the full title stays in the tooltip). */
+  shortTitle?: string;
   titleKo: string;
   kind: ScenarioKind;
   /** Standalone scenarios belong to one template; linked ones to a route. */

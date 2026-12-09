@@ -8,7 +8,7 @@
 import rawConfig from "../../../config/geometry/cellesta-i-md-v1.json";
 import { DEG, type ValidationReport, type Vec3Tuple } from "../../config/geometry";
 import { FOUP_INTERFACE } from "../handling/foupInterface";
-import type { FoupInterface } from "../handling/stationLayout";
+import type { EfemFasciaConfig, EfemHmiScreen, FoupInterface } from "../handling/stationLayout";
 import { scaraSwingRadius, type ScaraGeom } from "../handling/scara";
 
 interface RobotCfg {
@@ -43,15 +43,18 @@ export interface CellestaConfig {
     box: { x0: number; x1: number; z0: number; z1: number; top_y: number };
     shutter: { width: number; height: number; center_y: number; travel: number; thickness: number };
     cup: { inner_radius: number; wall_thickness: number; outer_radius: number; bottom_y: number; floor_thickness: number; rim_y: number; partition_radius: number; partition_top_y: number; note: string };
-    guard: { inner_radius: number; outer_radius: number; lip_height: number; skirt_bottom_y: number; levels: { transfer: number; chemical: number; rinse: number }; note: string };
+    guard: { inner_radius: number; outer_radius: number; lip_height: number; skirt_bottom_y: number; levels: { transfer: number; chemical: number; rinse: number }; guides: { count: number; pitch: number; radial_step: number }; note: string };
     chuck: { hub_radius: number; hub_thickness: number; support_pin_radius: number; support_pin_count: number; support_pin_height: number; edge_pin_radius: number; spindle_radius: number; motor_radius: number; motor_y0: number; motor_y1: number };
     arm: { pivot: Vec3Tuple; length: number; arm_height: number; nozzle_drop: number; park_deg: number; center_deg: number; sweep_edge_deg: number; column_radius: number; nozzles: string[] };
     supply: { manifold_center: Vec3Tuple; manifold_size: Vec3Tuple; filter_center: Vec3Tuple; filter_radius: number; filter_height: number };
     drain: { outer_x: number; inner_x: number; z: number; radius: number };
-    exhaust: { duct_radius: number; x: number; z: number };
+    exhaust: { duct_radius: number; x: number; z: number; run_drop: number };
+    chamber: { note: string; wall_inset: number; wall_x1: number; wall_thickness: number; deck_y: number; deck_thickness: number; deck_hole_radius: number; column_hole_radius: number; ffu_height: number; ffu_grille_pitch: number };
+    atmosphere: { note: string; ring_radius: number; ring_y: number; tube_radius: number; outlet_count: number };
+    backside_nozzle: { note: string; tube_radius: number; bore_radius: number; tip_y: number };
   };
   front_end: {
-    efem: { x_back: number; depth: number; center_z: number; width: number; height_above_floor: number; ffu_height: number; panel_thickness: number; frame_size: number; door_zone_depth: number };
+    efem: { x_back: number; depth: number; center_z: number; width: number; height_above_floor: number; ffu_height: number; panel_thickness: number; frame_size: number; door_zone_depth: number; nameplate?: string; hmi_screen?: EfemHmiScreen; fascia?: EfemFasciaConfig };
     load_port: { deck_depth: number; deck_width: number; deck_height_above_floor: number; deck_thickness: number; dock_stroke: number; door_gap: number; opening_width: number; opening_height: number; opening_bottom_above_deck: number; door_pull: number; door_lower: number; door_plate_thickness: number };
     load_ports_z: number[];
     active_load_port_index: number;
@@ -200,8 +203,40 @@ export function validateCellestaConfig(cfg: CellestaConfig = CELLESTA_CONFIG): V
   must(pm.chuck.support_pin_radius < W && pm.chuck.edge_pin_radius > W - 0.002 && pm.chuck.edge_pin_radius < W + 0.004, "chuck support pins under the wafer edge, edge pins at the edge");
   must(pm.guard.inner_radius > W + 0.008, "splash guard must clear the wafer edge");
   must(pm.guard.levels.transfer + pm.guard.lip_height < -0.02, "guard top must drop below the transfer plane (end effector path) for transfer");
-  must(pm.guard.levels.chemical + pm.guard.lip_height > 0.02, "guard must rise above the wafer for the chemical step");
-  must(pm.cup.inner_radius > pm.guard.outer_radius - 0.002 && pm.cup.rim_y > pm.guard.levels.chemical + pm.guard.lip_height, "guard must move inside the cup");
+  // the gap between guides k and k+1 at the inner lip edge: from the top of guide k+1 to the underside of guide k
+  const gap = (level: number, k: number): [number, number] => [level - (k + 1) * pm.guard.guides.pitch + pm.guard.lip_height, level - k * pm.guard.guides.pitch + pm.guard.lip_height - 0.006];
+  const brackets = (g: [number, number]) => g[0] < -0.002 && g[1] > 0.002;
+  must(brackets(gap(pm.guard.levels.chemical, 0)), "chemical level: the upper / middle guide gap must bracket the wafer plane (outer channel)");
+  must(brackets(gap(pm.guard.levels.rinse, 1)), "rinse / dry level: the middle / lower guide gap must bracket the wafer plane (inner channel)");
+  const topLevel = Math.max(pm.guard.levels.chemical, pm.guard.levels.rinse);
+  must(pm.cup.inner_radius > pm.guard.outer_radius - 0.002 && pm.cup.rim_y > topLevel + pm.guard.lip_height, "guard must move inside the cup");
+  // guide stack: the lowest guide stays above the cup floor, the innermost guide clears the wafer, skirts land in their channels
+  const gd = pm.guard.guides;
+  must(pm.guard.levels.transfer - (gd.count - 1) * gd.pitch - 0.02 > pm.cup.bottom_y + 0.02, "lowest guide cup must stay above the cup floor");
+  must(pm.guard.outer_radius - 0.006 > pm.cup.partition_radius, "upper guide skirt must land in the outer channel");
+  for (let k = 1; k < gd.count; k++) must(pm.guard.outer_radius - k * gd.radial_step < pm.cup.partition_radius - 0.003 - 0.001, `guide ${k} must clear the channel partition`);
+  must(pm.guard.outer_radius - (gd.count - 1) * gd.radial_step > pm.guard.inner_radius + 0.006, "innermost guide must keep a lip between its inner and outer radius");
+  // drains inside their channels, chamber deck below the cup, atmosphere ring below the FFU, back nozzle under the wafer
+  const rOuterDrain = Math.hypot(pm.drain.outer_x, pm.drain.z);
+  must(rOuterDrain - pm.drain.radius > pm.cup.partition_radius && rOuterDrain + pm.drain.radius < pm.cup.inner_radius, "outer drain must sit in the outer channel");
+  must(Math.hypot(pm.drain.inner_x, pm.drain.z) + pm.drain.radius < pm.cup.partition_radius, "inner drain must sit in the inner channel");
+  const ch = pm.chamber;
+  must(ch.deck_y + ch.deck_thickness < pm.cup.bottom_y - pm.cup.floor_thickness - 0.005, "chamber deck must sit below the cup floor");
+  must(ch.deck_hole_radius > pm.cup.inner_radius + pm.cup.wall_thickness + 0.004, "chamber deck opening must clear the cup wall");
+  must(pm.atmosphere.ring_y < pm.box.top_y - ch.ffu_height - 0.05 && pm.atmosphere.ring_y > pm.arm.arm_height + 0.1, "N2 ring must hang below the FFU and above the arm");
+  must(pm.supply.manifold_center[1] + pm.supply.manifold_size[1] / 2 < ch.deck_y - 0.005, "supply manifold must sit below the chamber deck");
+  must(pm.exhaust.duct_radius + ch.wall_x1 < pm.box.x1 - 0.06, "cup exhaust riser must run outside the chamber wall");
+  const rEx = Math.hypot(pm.exhaust.x, pm.exhaust.z);
+  must(rEx - pm.exhaust.duct_radius > pm.chuck.spindle_radius + 0.016 && rEx + pm.exhaust.duct_radius < pm.cup.partition_radius - 0.003, "cup exhaust inlet must sit inside the inner channel");
+  must(pm.cup.bottom_y - pm.exhaust.run_drop + pm.exhaust.duct_radius < pm.chuck.motor_y0 - 0.005, "cup exhaust run must pass below the spindle motor");
+  must(rEx - pm.exhaust.duct_radius > pm.chuck.motor_radius + 0.02 + 0.006, "cup exhaust drop must clear the spindle motor and its flange");
+  // the swing arm has no lift: nozzle tips must clear the cup rim and the raised guide stack on every swing
+  const tipY = pm.arm.arm_height - pm.arm.nozzle_drop;
+  must(tipY > Math.max(pm.cup.rim_y, topLevel + pm.guard.lip_height) + 0.01, "nozzle tips must clear the cup rim and the raised guide stack while the arm swings");
+  const armDriveY0 = pm.cup.bottom_y - 0.2;
+  const runY = pm.cup.bottom_y - pm.exhaust.run_drop;
+  must(runY + pm.exhaust.duct_radius < armDriveY0 || Math.abs(pm.exhaust.z - pm.arm.pivot[2]) > pm.exhaust.duct_radius + 0.05, "cup exhaust run must clear the arm swing drive");
+  must(pm.backside_nozzle.tip_y < -0.002 && pm.backside_nozzle.bore_radius < pm.chuck.spindle_radius - 0.004, "back-side nozzle must stay under the wafer inside the hollow spindle");
   // nozzle parks outside the cup and sweeps over the wafer
   const park = L.nozzleAt(armAngle(L, "park"));
   must(Math.hypot(park[0], park[1]) > pm.cup.outer_radius + 0.02, "nozzle park position must be outside the cup");

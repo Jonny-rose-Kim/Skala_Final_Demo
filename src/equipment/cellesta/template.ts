@@ -12,7 +12,7 @@ import { atmSpec, trSpec } from "./robots";
 import { CELLESTA_JOINTS as J } from "./sequence";
 
 export const CELLESTA_TEMPLATE_ID = "cellesta_i_md_clean_300";
-export const CELLESTA_TEMPLATE_REVISION = "1.0.0";
+export const CELLESTA_TEMPLATE_REVISION = "1.1.0";
 
 const mm = (label: string, valueM: number) => ({ label, valueM });
 const UP = (d: number) => ({ dir: [0, 1, 0] as [number, number, number], distance: d });
@@ -41,8 +41,12 @@ function c(assetId: string, name: string, kind: ComponentKind, assembly: string,
 function pmComponents(L: CellestaLayout): ComponentDef<CellestaLayout>[] {
   const pm = L.pm;
   return [
-    c("cup", "Splash cup (inner / outer collection)", "cup", "pm_cup", "polymer_gray", "Wafer 둘레의 cup. 바닥 partition이 안쪽(rinse·dry)과 바깥쪽(chemical) 회수 channel을 나눈다. 단면에서 channel이 보인다.", { cutaway: "sector", explode: DOWN(0.1), dimensions: () => [mm("Cup inner radius", pm.cup.inner_radius), mm("Rim height above the wafer", pm.cup.rim_y)], assumptions: ["2개 회수 channel과 3단 guard는 대표 설계다. 실제 MD module의 cup 구조와 같다는 뜻이 아니다."] }),
-    c("cup_guard", "Splash guard (3 levels)", "cup", "pm_cup", "polymer_white", "Transfer 때 wafer 면 아래로, chemical 단계에서 위(바깥 channel), rinse·dry 단계에서 중간(안쪽 channel)으로 움직이는 guard.", { cutaway: "sector", jointId: J.guard, explode: UP(0.12), dimensions: () => [mm("Guard travel (transfer -> chemical)", pm.guard.levels.chemical - pm.guard.levels.transfer)] }),
+    c("cup", "Splash cup (inner / outer collection)", "cup", "pm_cup", "polymer_gray", "Wafer 둘레의 cup. 바닥 partition이 안쪽(rinse·dry)과 바깥쪽(chemical) 회수 channel을 나눈다. 단면에서 channel이 보인다.", { cutaway: "sector", explode: DOWN(0.1), dimensions: () => [mm("Cup inner radius", pm.cup.inner_radius), mm("Rim height above the wafer", pm.cup.rim_y)], assumptions: ["2개 회수 channel과 3단 guide cup은 대표 설계다. 실제 MD module의 cup 구조와 같다는 뜻이 아니다."], structuralBasis: "TEL 특허 US8881751: 한 lift cylinder로 움직이는 3단 guide cup이 높이에 따라 회수 drain을 나눈다." }),
+    c("cup_guard", "Guide cups (upper / middle / lower, one lift)", "cup", "pm_cup", "polymer_white", "한 lift로 함께 움직이는 3단 guide cup. Transfer 때 wafer 면 아래로 내려가고, chemical 단계에서는 위·중간 guide 사이 틈이 wafer를 향해 바깥 channel로, rinse·dry 단계에서는 중간·아래 guide 사이 틈이 안쪽 channel로 액을 보낸다.", { cutaway: "sector", jointId: J.guard, explode: UP(0.12), dimensions: () => [mm("Guide stack travel (transfer -> rinse / dry)", Math.max(pm.guard.levels.chemical, pm.guard.levels.rinse) - pm.guard.levels.transfer), mm("Guide pitch", pm.guard.guides.pitch)] }),
+    c("pm_chamber", "Process chamber wall and deck", "enclosure", "pm_chamber", "polymer_gray", "Cup, spin chuck, nozzle arm을 감싸는 밀폐 chamber 벽과 cup 높이의 deck. Corridor 쪽 벽에 shutter 개구가 있다. 단면 보기에서 잘린다.", { cutaway: "sector", explode: UP(0.3), structuralBasis: "TEL 특허 US8443513, US9881784: spin holder, cup, nozzle arm을 담은 outer chamber, chamber 천장의 FFU, 바닥의 drain·배기.", dimensions: () => [mm("Deck height below the wafer", -pm.chamber.deck_y)] }),
+    c("pm_ffu", "Chamber ceiling FFU (downflow)", "frame", "pm_chamber", "painted_offwhite", "Chamber 천장의 fan filter unit과 grille. Downflow의 시작 위치만 표현하며 풍량이나 속도는 정하지 않았다.", { cutaway: "sector", explode: UP(0.45) }),
+    c("atmosphere_supply", "Low-humidity N2 supply ring", "gas", "pm_chamber", "stainless", "IPA 건조 중 chamber 분위기 제어에 쓰는 저습 N2 공급 ring(대표 위치). 유량, 습도, 공급 시점 값은 없다.", { cutaway: "sector", explode: UP(0.38), structuralBasis: "TEL 특허 US9881784(IPA 공급 중 저습 N2 공급), CELLESTA-i MD 제품 페이지(chamber atmosphere control)." }),
+    c("backside_nozzle", "Back-side nozzle (through the spindle)", "nozzle", "pm_chuck", "stainless", "속이 빈 spindle을 지나 wafer 뒷면 아래까지 올라오는 고정 nozzle. 뒷면 rinse와 N2 건조 경로를 표현한다(회전하지 않음).", { cutaway: "sector", explode: DOWN(0.4), structuralBasis: "TEL 특허 US10276425, US8268087: holding plate 중심 구멍을 통한 뒷면 액·N2 공급." }),
     c("spin_chuck", "Spin chuck (edge support)", "chuck", "pm_chuck", "polymer_gray", "Wafer 가장자리를 6개 support pin과 edge pin으로 받치는 spin chuck. 공정 중 회전하며, 회전 중에는 robot이 들어가지 않는다.", { cutaway: "sector", jointId: J.spin, explode: UP(0.06) }),
     c("spindle_drive", "Spindle and drive motor", "drive", "pm_chuck", "painted_dark", "Chuck를 돌리는 spindle과 cup 아래 motor. 속도 표시는 scripted이며 측정값이 아니다.", { cutaway: "sector", explode: DOWN(0.25) }),
     c("wafer", "Wafer (300 mm)", "wafer", "pm_chuck", "silicon_wafer", "Spin chuck 위 wafer의 표시. Chuck와 함께 회전한다.", { cutaway: "sector", jointId: J.spin, explode: UP(0.16) }),
@@ -143,12 +147,13 @@ export function buildCellestaTemplate(L: CellestaLayout): EquipmentTemplate<Cell
     ...scaraRobotJoints(atmSpec(L)),
     ...scaraRobotJoints(trSpec(L)),
     { jointId: J.shutter, name: "PM-01 shutter", kind: "prismatic", origin: [pm.box.x0, pm.shutter.center_y, 0], axis: [0, -1, 0], range: [0, pm.shutter.travel], unit: "m", homeNote: "0 = 닫힘, travel = 아래로 열림" },
-    { jointId: J.guard, name: "Splash guard lift", kind: "prismatic", origin: [0, pm.guard.levels.transfer, 0], axis: [0, 1, 0], range: [0, pm.guard.levels.chemical - pm.guard.levels.transfer], unit: "m", homeNote: "0 = transfer 위치(wafer 면 아래), 최대 = chemical 위치. 중간 = rinse·dry" },
+    { jointId: J.guard, name: "Splash guard lift", kind: "prismatic", origin: [0, pm.guard.levels.transfer, 0], axis: [0, 1, 0], range: [0, Math.max(pm.guard.levels.chemical, pm.guard.levels.rinse) - pm.guard.levels.transfer], unit: "m", homeNote: "0 = transfer 위치(wafer 면 아래). Chemical = 위·중간 guide 틈이 wafer 면, rinse·dry(최대) = 중간·아래 guide 틈이 wafer 면" },
     { jointId: J.spin, name: "Spin chuck rotation", kind: "revolute", origin: [0, 0, 0], axis: [0, 1, 0], range: [-1e6, 1e6], unit: "rad", homeNote: "회전각(연속). Cutaway 중에는 0에 고정. 속도 표시는 scripted", freezeInCutaway: true },
     { jointId: J.arm, name: "Dispense arm swing", kind: "revolute", origin: [pm.arm.pivot[0], 0, pm.arm.pivot[2]], axis: [0, 1, 0], range: [Math.min(armAngle(L, "park"), armAngle(L, "edge")), Math.max(armAngle(L, "park"), armAngle(L, "edge"))], unit: "rad", homeNote: "0 = nozzle이 회전축 위, park = cup 밖 대기 위치" },
   ];
   const assemblies: AssemblyDef[] = [
-    { id: "pm_cup", name: "PM-01: Cup / splash guard", description: "Cup, 회수 channel partition, 3단 guard", order: 1, reference: ASSUMED },
+    { id: "pm_cup", name: "PM-01: Cup / guide cups", description: "Cup, 회수 channel partition, 3단 guide cup", order: 1, reference: ASSUMED },
+    { id: "pm_chamber", name: "PM-01: Chamber / FFU / N2 atmosphere", description: "밀폐 chamber 벽과 deck, 천장 FFU, 저습 N2 공급 ring", order: 1.5, reference: ASSUMED },
     { id: "pm_chuck", name: "PM-01: Spin chuck / spindle / wafer", description: "Edge-support spin chuck, spindle, motor, wafer", order: 2, reference: ASSUMED },
     { id: "pm_dispense", name: "PM-01: Dispense arm / nozzles / park", description: "Swing arm, chemical·UPW·IPA nozzle, park cup", order: 3, reference: ASSUMED },
     { id: "pm_supply", name: "PM-01: Supply (chemical / UPW / IPA)", description: "Manifold, filter, supply line", order: 4, reference: ASSUMED },

@@ -101,3 +101,90 @@ Auto 모드는 프레임 시간 이동 평균(EMA)이 2.5초 동안 26ms를 넘�
 - 움직이는 부품과 고정 부품: robot link와 end effector는 흰 계열 도장이나 ceramic, base와 beam은 어두운 강재, shutter와 gate는 회색 polymer로 나눴다.
 - 환경(`src/scene/fabEnvironment.ts`, `config/environment/fab-bay-v1.json`): raised floor 타일(통로와 서비스 영역은 막힌 타일, 장비 영역은 타공 타일), 통로 노란 선, 천장 T-bar grid와 FFU, 조명 panel, 벽, 후면 cable tray와 배관과 배기 duct, 장비 facility interface로 내려가는 drop. 장비나 계측 대상이 아니며 선택되지 않는다. 카메라가 천장보다 높으면 천장을, 벽 바깥이면 그 벽을 숨긴다. QA 캡처에서는 `qa/shoot.mjs`의 `env` 옵션으로 끈다.
 - 장비 좌표는 그대로 m, +Y 위, Babylon 왼손 좌표계다. 바닥 높이와 장비 위치는 config에서 온다.
+
+## 2026-12-07: 현장감(원격 관제)과 표지
+
+- **조명:** 주광 색을 클린룸 LED에 가까운 중성-차가운 백색(0.97, 0.985, 1.0)으로 바꿨다. SSAO는 radius 0.06, strength 1.0으로 키워서 패널 이음새, 상부 box 아래, cabinet 사이에 접촉 그림자가 생긴다(High만).
+- **신호탑:** EFEM 위 신호탑은 4단(위에서부터 적·황·녹·청, SEMI 순서) lens다. `src/scene/signalLamps.ts`가 인스턴스마다 lens 재질을 복제하고, `src/presentation/signalStatus.ts` 규칙에 따라 발광시킨다.
+  - 점등 규칙(시연 스크립트에서만 계산):
+    - 녹색: 장비가 wafer를 표시하는 동안
+    - 황색: wafer가 없는 동안
+    - 청색: FOUP가 그 장비의 load port에 있는 동안
+    - 적색: 켜지지 않는다(시연에 alarm 출처가 없다)
+  - 장비 상태 보고나 SEMI E10 상태가 아니다.
+- **표지 atlas:** `scripts/assets/make-signage.py`가 `tool_signage.png`(2048×1024)를 만든다. Blender 외장과 Babylon procedural 부품이 같은 atlas를 쓴다.
+  - 내용: ISO 7010 스타일 경고(고전압·고온·부식성·주의), LOTO, EMO 판, 배관 tag, 장치 tag, module 명판
+  - Procedural 쪽 재질은 `signage`(alpha test 0.5, zOffset -2)다. 명판에는 domain id만 쓰고, 운전 값과 제조사 로고는 없다.
+  - EMO는 module 문과 EFEM 정면에 있다. 빨간 버섯 머리, 노란 collar, EMO 판으로 구성된다.
+- **관제 HUD(`overlays.opsHud`, 기본 켬, TopBar 토글 `ops-hud-toggle`):**
+  - 뷰포트 네 모서리 bracket
+  - 하단 줄: 재생 상태, 대상 장비, 보기 모드와 카메라 preset, presentation timecode, "scripted · 실측 아님"
+  - Bay overview label에 상태 줄을 붙였다. 시연 스크립트 단계, 신호탑 점등과 같은 4색 점, "scripted · data unbound"를 보여 준다.
+  - 실시간 값, LIVE 표시, 가짜 계측값은 넣지 않았다.
+
+## 2026-12-07 (2차): 8/10 목표 개선 라운드
+
+- **반사 환경:** bay 자체를 굽는 `public/env/fab_bay.env`(`node qa/bake-env.mjs`)를 기본 IBL로 쓴다. 베이크할 때만 천장 LED 발광을 7배로 올려 금속에 천장 하이라이트가 비치게 한다. `?env=studio`로 예전 HDRI를 강제할 수 있다.
+- **그림자와 AO:** 4단 `CascadedShadowGenerator`를 쓴다. GLB 외장은 Blender Cycles로 AO를 굽는다(도구당 2048 atlas 1장, `AO_UV`, glTF occlusion texCoord 1). MeshData에 선택적 `uvs2`를 추가했다. 끄려면 `NO_AO=1`을 준다.
+- **톤:** exposure 0.98, contrast 1.14, 약한 vignette, 밝은 픽셀만 받는 bloom(threshold 0.92)을 쓴다.
+  - Scene fog는 쓰지 않는다. WebGPU에서 fragment input 한도(16)를 넘어서 렌더가 깨지는 것을 확인했다.
+- **마감(`src/materials/finishes.ts`):** 도장면 clearcoat, GLB stainless와 aluminium anisotropy, 연기색 관찰창 유리, 화면 유리를 적용한다.
+  - Procedural 금속에는 anisotropy를 쓰지 않는다. Roughness noise와 겹쳐 반짝이 잡음이 생기기 때문이다.
+  - FOUP shell은 clearcoat이고, 호박색 창판은 반투명이며 그 뒤 벽은 열어 두었다.
+- **단면 cap:** 재질별로 밝은 도면색과 hatch를 쓴다(금속은 45° 선, 세라믹은 점, 수지는 무늬 없음).
+  - 단면 기본 방향은 slit valve·transfer 쪽(180°)을 피한다. Producer는 285°/95°, Tactras는 280°/100°다.
+- **소품:**
+  - RF 발생기, RPS, pump는 상세 유닛(`equipmentUnitMeshes`)이다.
+  - Producer dry pump는 subfab에 있다고 보고 바닥 관통 collar로 표현한다.
+  - Tactras gas box에 받침 기둥, coax 양 끝에 connector를 달았다.
+  - CELLESTA:
+    - 하부 cabinet frame과 바닥판을 두고, park cup에 받침을 달았다.
+    - 뒷면 nozzle에 rotary union을 달고, duct hanger와 filter stand를 추가했다.
+    - 대기 제어 volume overlay는 끄고 N2 ring 형상으로 대신한다.
+  - Idle module 창 안에 어두운 내부 block을 두고, 문짝에 실제 창 구멍을 냈다.
+- **화면:** HMI는 숫자 없는 정적 mimic 화면(`public/textures/hmi_mimic.png`)이다.
+- **Bay 벽:** return air grille, 패널 이음새, 정면 양문, 소화기함, 벽 표지를 추가했다(`wall_details`).
+- **UI:**
+  - Timeline 단계 폭이 64 px보다 좁으면 tick으로 그리고 이름은 tooltip으로 보여 준다.
+  - W-01 패널은 기본으로 접혀 있다.
+  - Overview label에 지시선이 있다.
+  - fps 표시는 fps와 ms/frame이 서로 맞는다.
+  - Component tree 항목은 두 줄까지 줄바꿈한다.
+
+## 2026-12-08 (3·4차): 블로커 정리와 사실성 라운드
+
+- **결함 수정:**
+  - `chamferedBox` UV는 면의 주 법선 축으로 m 단위 평면 투영한다. 예전 (x + z, y) 투영은 윗면과 아랫면의 v가 한 값으로 접혀 줄무늬로 보였다.
+  - Machined aluminium은 등방성 미세 질감과 roughness 0.46(satin)이다. 큰 블록에 bay 환경이 띠로 비쳐 늘어난 텍스처처럼 보이던 문제다. 공용 roughness noise도 긴 줄무늬를 줄였다.
+  - Producer plasma 조명은 gap을 향한 면(faceplate, wafer, edge ring, pedestal, lift pin)에만 준다. Point light는 그림자가 없어서 pumping ring과 liner가 단면에서 보라색으로 빛났다.
+  - CELLESTA 액막은 wafer와 같은 sector로 자른다. 전체 원판이 잘린 사분면을 덮어 wafer가 반투명해 보였다.
+  - SSAO는 radius 0.06, strength 1.0으로 되돌렸다. 0.12로 넓혔더니 EFEM처럼 좁은 함체 안이 줄무늬 AO 잡음으로 차서 측면 창 너머로 얼룩처럼 보였다. 바닥 접촉 음영은 아래 decal이 맡는다.
+  - 창 유리(`quartz`, `glass_smoke`)는 반사를 약하고 부드럽게 했다(roughness 0.1~0.14, environmentIntensity 0.4~0.55).
+  - Idle module 창 안의 어두운 block은 전용 재질(`paint_interior`)로 AO를 굽지 않는다. AO bake sample은 128이다.
+- **배치:** 반송 대상 load port와 idle port의 정면을 같게 맞췄다. OHT rail을 3.3 m로 올렸다(`docs/equipment-assumptions.md` 2026-12-08).
+- **바닥 접촉 음영(`src/scene/contactShadows.ts`):** 장비마다 바닥에 선 mesh의 평면 footprint를 canvas에 그려 blur한 뒤, 타일 위 9 mm에 어두운 alpha decal로 깐다. 물리 그림자를 계산하지 않는 시각 처리다.
+- **Overview(dollhouse):** 앞벽이 숨으면 그 벽에 붙은 locker, 기둥, 벽쪽 FOUP buffer도 같이 숨는다(뒷면만 보이는 빈 판이 되기 때문).
+- **조명:** 환경광 0.85, key 1.55, key 방향을 더 위에서 내리꽂게 했다. Exposure 1.04, contrast 1.2, KHR PBR neutral tone mapping을 유지한다(ACES는 흰 도장이 회색으로 눌려 쓰지 않았다). 바닥 타일은 roughness 0.42~0.5의 반광택이다.
+  - 512 px 환경 베이크도 시험했다. 이미 어두워진 조명으로 다시 구워서 장면 평균 밝기가 20 % 떨어졌다. 256 px 베이크를 그대로 쓴다.
+- **CELLESTA 단면:** cup 벽과 chuck은 흰 수지, guide는 회색 수지, chamber 벽과 deck은 짙은 도장이다. 단면 보기에서만 FFU 아래 냉백색 chamber 조명(spot, CELLESTA 부품만 비춤)을 켠다. 수지 단면 cap은 성긴 cross-hatch다.
+- **표지:** EFEM 정면 경고 라벨과 EMO 판을 load port frame 위로 올리고 키웠다(0.095 m, EMO 0.12 m). 바닥 위치 번호는 정면(출입문 쪽)에서 바로 읽힌다.
+- **UI:**
+  - TopBar는 1920 px에서 한 줄이다. Instance select는 `PRODUCER-01 · PECVD` 형식이다. Reset, Focus, FOUP section은 2200 px 미만에서 아이콘만 보인다. Renderer와 fps는 badge 하나다.
+  - Scenario select는 짧은 제목(`shortTitle`)을 쓰고, 전체 제목은 tooltip에 있다.
+  - Timeline 위에 장비색 legend가 있다. 시간축 설명은 "시연 시간축 · 장비 연계"다.
+  - 조작 안내는 8초 뒤 "?" chip으로 접힌다(hover/focus로 다시 펼침).
+  - Overview tag 문구는 "시연 스크립트 · 실측 미연결"이다. 관제 HUD 모서리 bracket은 지웠다.
+  - Overview를 벗어나면 camera preset이 "Free view"가 된다.
+- **QA 캡처(`qa/shoot.mjs`):** pointer를 canvas 밖으로 옮기고, 장비 전환 뒤 camera fly-in이 끝나 자세가 고정될 때까지 다시 적용한 뒤 찍는다. 이전에는 backend마다 F02 구도가 달랐다.
+
+## 2026-12-09: 남은 지적 정리 (4차 검토 (b) 항목)
+
+- **배관 ID 마커(`src/geometry/pipeMarkers.ts`, 재질 `pipe_marker`):**
+  - 배관을 감싸는 얇은 띠에 이름과 흐름 화살표를 그린다. Atlas는 `scripts/assets/make-signage.py`가 `pipe_markers.png`(2048 × 1024)로 따로 만든다. GLB에 들어가는 표지 atlas는 건드리지 않는다.
+  - 글자는 수평 배관에서 기본 시점의 오른쪽으로, 수직 배관에서 위로 읽힌다. 흐름이 반대면 화살표만 뒤집힌 tile(`_rev`)을 쓴다.
+  - 둘레에는 글자를 최대 4번 반복하고, 굵은 관에서는 사이를 띠 색으로 채운다. 반복을 제한하지 않았더니 foreline에서 글자가 14번 반복돼 줄무늬처럼 보였다.
+  - 장비 마커는 `lod: "fine"`이라 멀리서는 숨는다. 잘리는 배관 위 마커는 `hide-in-sector`로 단면과 함께 사라진다.
+- **HMI 화면:** `hmi_screen_producer`, `hmi_screen_etch`, `hmi_screen_clean`, 그리고 범용 `hmi_screen`이 있다. 제목 띠 accent 색도 장비마다 다르다(파랑, 주황, 청록). 모두 "ILLUSTRATIVE MIMIC · NO LIVE DATA" footer가 있고 값은 없다.
+- **EFEM fascia:** `station.efem.fascia`(재질, 높이, 명판 폭)가 있으면 정면 위에 띠를 두고 명판을 그 가운데에 크게 붙인다. ETCH-01은 짙은 띠, CLEAN-01은 회색 띠다.
+- **Tactras 하부:** RF feed가 동축 sector 부품(rod, PTFE sleeve, 접지 tube)이 되어 단면에서 hatch로 보인다. Match는 단면에서도 자르지 않는 닫힌 장치(`equipmentUnitMeshes`: bezel, 통풍구, 창, 손잡이)로, frame 하부 rail에 선다.
+

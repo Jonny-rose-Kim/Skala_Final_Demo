@@ -35,6 +35,7 @@ export const PRODUCER_PROCESS_SEGMENT: ProcessSegment = {
 export const PRODUCER_HANDLING_SCENARIO = makeStationHandlingScenario({
   id: "producer-deposition-cycle-v1",
   title: "Producer SE (representative): FOUP to cell A, deposition, and back",
+  shortTitle: "Producer SE · deposition cycle",
   titleKo: "Producer SE 증착: FOUP → cell A → FOUP",
   templateId: PRODUCER_TEMPLATE_ID,
   plan: PRODUCER_STATION_PLAN,

@@ -22,6 +22,7 @@ export interface ProcessSegment {
 export interface StationHandlingSpec {
   id: string;
   title: string;
+  shortTitle?: string;
   titleKo: string;
   templateId: string;
   plan: StationPlan;
@@ -83,5 +84,5 @@ export function makeStationHandlingScenario(spec: StationHandlingSpec): Scenario
     out.phaseFocusInstanceId = first.instanceId;
     return out;
   };
-  return { id: scenario.id, title: scenario.title, titleKo: spec.titleKo, kind: "standalone", templateId: spec.templateId, scenario, requiredInstanceIds: [DEMO_CARRIER.carrierId], requiredTemplateIds: [spec.templateId], evaluate };
+  return { id: scenario.id, title: scenario.title, shortTitle: spec.shortTitle, titleKo: spec.titleKo, kind: "standalone", templateId: spec.templateId, scenario, requiredInstanceIds: [DEMO_CARRIER.carrierId], requiredTemplateIds: [spec.templateId], evaluate };
 }

@@ -17,6 +17,9 @@ export interface ProducerToolConfig {
   idle_modules: { moduleId: string; center: Vec3Tuple; size: Vec3Tuple; facing: Vec3Tuple }[];
   idle_load_ports_q: number[];
   frame_feet_inset: number;
+  twin_body: { note: string; front_face_offset: number; side_clearance: number; rear_clearance: number };
+  shared_exhaust: { note: string; channel_diameter: number; drop_x: number; throttle_top_y: number; throttle_body_length: number; isolation_valve_center_y: number; pump_center_y: number };
+  remote_clean: { note: string; source_size: Vec3Tuple; source_center_y: number; feed_block_size: Vec3Tuple; feed_tube_diameter: number };
 }
 
 export interface ProducerToolLayout {
@@ -28,6 +31,12 @@ export interface ProducerToolLayout {
   /** Idle load ports LP2 / LP3 (station lateral offsets; LP1 at q = 0 is the active port). */
   idleLoadPortsQ: number[];
   floorY: number;
+  /** Twin body half around cell A (cell-A frame; cell B is its mirror about the mid-plane z = midZ). */
+  twinBody: { x0: number; x1: number; z0: number; midZ: number; y0: number; y1: number };
+  /** Common exhaust: channel from each cell's exhaust port to the mid-plane, drop below the body, throttle, isolation valve, pump. */
+  sharedExhaust: { rChannel: number; x: number; z: number; portY: number; bodyBottomY: number; throttleY0: number; throttleY1: number; isoY: number; pumpY: number };
+  /** Shared remote plasma source above the lids and the gas feed block on the mid-plane. */
+  remoteClean: { size: Vec3Tuple; center: Vec3Tuple; feedBlockSize: Vec3Tuple; rFeed: number };
 }
 
 export type ProducerLayout = ChamberLayout & { tool: ProducerToolLayout };
@@ -48,6 +57,19 @@ export function deriveProducerLayout(cfg: ProducerConfigFile): ProducerLayout {
       idleModules: t.idle_modules.map((m) => ({ moduleId: m.moduleId, center: [m.center[0], floorY + m.size[1] / 2, m.center[2]] as Vec3Tuple, size: m.size, facing: m.facing })),
       idleLoadPortsQ: t.idle_load_ports_q,
       floorY,
+      twinBody: { x0: -(L.rOuter + t.twin_body.front_face_offset), x1: L.rOuter + t.twin_body.rear_clearance, z0: -(L.rOuter + t.twin_body.side_clearance), midZ: t.twin.cell_b_offset_z / 2, y0: L.floorBottomY, y1: L.wallTopY },
+      sharedExhaust: {
+        rChannel: t.shared_exhaust.channel_diameter / 2,
+        x: t.shared_exhaust.drop_x,
+        z: t.twin.cell_b_offset_z / 2,
+        portY: L.ports.exhaust.centerY,
+        bodyBottomY: L.floorBottomY,
+        throttleY0: t.shared_exhaust.throttle_top_y - t.shared_exhaust.throttle_body_length,
+        throttleY1: t.shared_exhaust.throttle_top_y,
+        isoY: t.shared_exhaust.isolation_valve_center_y,
+        pumpY: t.shared_exhaust.pump_center_y,
+      },
+      remoteClean: { size: t.remote_clean.source_size, center: [0, t.remote_clean.source_center_y, t.twin.cell_b_offset_z / 2], feedBlockSize: t.remote_clean.feed_block_size, rFeed: t.remote_clean.feed_tube_diameter / 2 },
     },
   };
 }
@@ -66,6 +88,20 @@ export function validateProducerConfig(cfg: ProducerConfigFile = PRODUCER_CONFIG
   const cellR = L.rOuter + 0.05;
   err(T.cellB[1] - cellR > cellR, "cell B must clear cell A");
   err(T.mod01.x0 < -cellR && T.mod01.x1 > cellR && T.mod01.z0 < -cellR && T.mod01.z1 > T.cellB[1] + cellR, "twin module MOD-01 must enclose both cells");
+  const tb = T.twinBody;
+  const ex = T.sharedExhaust;
+  err(tb.midZ - L.rOuter >= 0.03, "the shared wall between cells A and B must be at least 30 mm thick");
+  err(tb.x0 <= -L.rOuter && tb.x1 >= L.rOuter && tb.z0 <= -L.rOuter, "the twin body must enclose the cell wall");
+  err(Math.abs(L.ports.exhaust.azimuth - Math.PI / 2) < 1e-6, "cell A's exhaust port must face the shared wall (azimuth 90 deg) to reach the common channel");
+  err(ex.throttleY1 < ex.bodyBottomY - 0.01 && ex.isoY < ex.throttleY0 && ex.isoY > T.floorY + 0.05, "common exhaust line must run down: body -> throttle -> isolation valve -> floor penetration (pump in the subfab)");
+  err(T.remoteClean.center[1] - T.remoteClean.size[1] / 2 > L.gasTubeTopY + 0.05, "the remote plasma source must sit above the gas inlets");
+  // feed block (gas line level + 0.07) sits between the process gas line and the bottom of the source
+  const feedTop = L.gasTubeTopY + 0.06 + 0.07 + T.remoteClean.feedBlockSize[1] / 2;
+  err(T.remoteClean.center[1] - T.remoteClean.size[1] / 2 > feedTop + 0.01, "the remote plasma source must sit above its gas feed block");
+  for (const id of ["viewport", "pressure_tap"] as const) {
+    const az = L.ports[id].azimuth;
+    err(Math.sin(az) < 0.5, `${id} must not face the shared wall`);
+  }
   err(S.tc !== null, "the Producer station needs the transfer chamber block");
   if (S.tc) {
     // idle modules flank the transfer chamber without touching it, MOD-01, the load lock or the EFEM

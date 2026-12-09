@@ -184,10 +184,23 @@ export function buildFoupParts(L: OhtLayout): PartGeometry[] {
   const solid = (list: SolidBox[]) => ({ md: mergeMeshData(list.map((b) => b.md)), boxes: list.map((b) => b.box) });
   // shell: back, sides, top, bottom (hollow so the slots read when the door is open), front rim around the opening
   const op = { y0: f.opening_bottom_y, y1: f.opening_bottom_y + f.opening_size[1], z: f.opening_size[0] / 2 };
+  // window openings in the back and side walls behind the translucent amber plates (plates overlap them by 10 mm)
+  const bw = { y0: 0.07, y1: h - 0.07, z: 0.11 };
+  const sxm = (xb + xr) / 2 - 0.02;
+  const sw = { x0: sxm - 0.09, x1: sxm + 0.09, y0: 0.09, y1: h * 0.58 - 0.01 };
+  const sideWall = (zA: number, zB: number) => [
+    box(xb, xr, y0, sw.y0, zA, zB, 0.004),
+    box(xb, xr, sw.y1, h, zA, zB, 0.004),
+    box(xb, sw.x0, sw.y0, sw.y1, zA, zB, 0.002),
+    box(sw.x1, xr, sw.y0, sw.y1, zA, zB, 0.002),
+  ];
   const shell = solid([
-    box(xb, xb + wt, y0, h, -hz, hz, 0.012),
-    box(xb, xr, y0, h, -hz, -hz + wt, 0.006),
-    box(xb, xr, y0, h, hz - wt, hz, 0.006),
+    box(xb, xb + wt, y0, bw.y0, -hz, hz, 0.006),
+    box(xb, xb + wt, bw.y1, h, -hz, hz, 0.006),
+    box(xb, xb + wt, bw.y0, bw.y1, -hz, -bw.z, 0.004),
+    box(xb, xb + wt, bw.y0, bw.y1, bw.z, hz, 0.004),
+    ...sideWall(-hz, -hz + wt),
+    ...sideWall(hz - wt, hz),
     box(xb, xr, h - wt, h, -hz, hz, 0.01),
     box(xb, xr, y0, y0 + wt, -hz, hz, 0.004),
     box(xr, f.door_face_x, y0, op.y0, -hz, hz, 0.004),

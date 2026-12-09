@@ -112,7 +112,7 @@ export function efemComponents<L>(d: (L: L) => EfemDims, out: [number, number, n
       label: { text: "EFEM", priority: 2 },
     },
     { assetId: I.ffu, nodeKey: "station.efem.ffu", name: "EFEM fan filter unit", kind: "enclosure", assembly: "station_interface", parentAssetId: I.efem, description: "EFEM 상부 FFU. 청정 공기 down-flow를 만든다는 구조만 표현하며 유속 값은 없다.", materialRef: "painted_offwhite", materialNote: "FFU housing with grille (가정)", selectable: true, explode: UP(0.3), cutaway: "keep", dimensions: (L) => [mm("Height", d(L).ffuHeight)] },
-    { assetId: I.hmi, nodeKey: "station.efem.hmi", name: "Operator HMI", kind: "access", assembly: "station_interface", parentAssetId: I.efem, description: "Operator aisle 쪽 swing arm의 touch panel. 화면 내용은 표시하지 않는다(backend 없음).", materialRef: "painted_offwhite", materialNote: "Monitor on an arm (가정)", selectable: true, explode: ex(0.2), cutaway: "keep", dimensions: () => [mm("Screen width", 0.38)] },
+    { assetId: I.hmi, nodeKey: "station.efem.hmi", name: "Operator HMI", kind: "access", assembly: "station_interface", parentAssetId: I.efem, description: "Operator aisle 쪽 monitor arm의 touch panel. 화면에는 장비별 정적 배치도(mimic)만 보이고 값, 상태, 알람은 없다(backend 없음).", materialRef: "painted_offwhite", materialNote: "Monitor on an arm (가정)", selectable: true, explode: ex(0.2), cutaway: "keep", dimensions: () => [mm("Screen width", 0.38)] },
   ];
 }
 

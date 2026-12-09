@@ -302,5 +302,27 @@
       "start": 45,
       "size": 0.42
     }
+  },
+  "wall_details": {
+    "note": "Visual-only wall furniture of the clean-room bay: low return-air grilles, panel seams on the long walls, a double door on the front wall, fire-extinguisher cabinets and wall signage. Representative sizes.",
+    "panel_pitch": 1.2,
+    "grille_pitch": 2.4,
+    "grille_size": [
+      1.2,
+      0.32
+    ],
+    "grille_bottom": 0.18,
+    "door_center_z": -1.2,
+    "door_size": [
+      1.6,
+      2.3
+    ],
+    "cabinet_size": [
+      0.45,
+      0.75,
+      0.18
+    ],
+    "cabinet_bottom": 0.9,
+    "cabinet_offset_x": 1.2
   }
 }

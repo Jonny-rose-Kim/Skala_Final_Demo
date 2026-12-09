@@ -13,7 +13,7 @@ import { CELL_B_ASSETS, cellBAssetId } from "./parts";
 import type { ProducerLayout } from "./layout";
 
 export const PRODUCER_TEMPLATE_ID = "producer_se_ccp_twin_300";
-export const PRODUCER_TEMPLATE_REVISION = "1.0.0";
+export const PRODUCER_TEMPLATE_REVISION = "1.1.0";
 
 const mm = (label: string, valueM: number) => ({ label, valueM });
 const UP = (d: number) => ({ dir: [0, 1, 0] as [number, number, number], distance: d });
@@ -50,7 +50,7 @@ export const PRODUCER_MODULES: ToolModuleDef[] = [
     ],
     origin: [0, 0, 0],
     yawDeg: 0,
-    noteKo: "Twin-Chamber module. 두 cell 사이 공유 부품(gas box, pump line)은 미확인이므로 cell A의 것만 표현하고 공유 여부는 가정으로 남긴다.",
+    noteKo: "Twin-Chamber module. 한 몸체 안에 두 공정 영역이 내벽으로 나뉘고, 각 영역의 pumping channel이 공통 배기 채널로 모여 throttle valve 하나와 pump 하나로 나간다(AMAT 특허 US5855681). 공정 gas는 T로 나뉘어 두 cell에 들어가고, 원격 플라즈마 세정원 하나를 두 cell이 같이 쓴다(US10428426). 치수와 위치는 대표값이다.",
   },
   { moduleId: "MOD-02", name: "Twin process module MOD-02", kind: "twin_process_module", activity: "geometry_only", chambers: [{ chamberId: "CELL-A", name: "Cell A", activity: "geometry_only" }, { chamberId: "CELL-B", name: "Cell B", activity: "geometry_only" }], origin: [-0.98, 0, -1.22], yawDeg: 0, noteKo: "외형만 있는 module. 장착 공정과 내부 구성은 정하지 않았다." },
   { moduleId: "MOD-03", name: "Twin process module MOD-03", kind: "twin_process_module", activity: "geometry_only", chambers: [{ chamberId: "CELL-A", name: "Cell A", activity: "geometry_only" }, { chamberId: "CELL-B", name: "Cell B", activity: "geometry_only" }], origin: [-0.98, 0, 1.22], yawDeg: 0, noteKo: "외형만 있는 module. 장착 공정과 내부 구성은 정하지 않았다." },
@@ -84,12 +84,12 @@ function toolComponents(L: ProducerLayout): ComponentDef<ProducerLayout>[] {
     kind: d.kind,
     assembly: "twin_module",
     parentAssetId: "mod01_enclosure",
-    description: "Twin module의 두 번째 cell(idle). Cell A와 같은 대표 형상을 정적으로 배치했고 joint, wafer, plasma가 없다.",
+    description: "Twin module의 두 번째 cell(idle). Cell A의 대표 형상을 두 cell 사이 중간면에 대해 거울 대칭으로 배치했다(포트도 대칭이라 배기 포트가 공유 벽을 향한다). Joint, wafer, plasma가 없다.",
     materialRef: "aluminum_machined",
     materialNote: "Cell A와 같은 대표 재질",
     selectable: true,
     explode: PZ(0.35),
-    cutaway: assetId === "matching_network" ? "keep" : "sector",
+    cutaway: ["matching_network", "viewport", "frame"].includes(assetId) ? "keep" : "sector",
     axisXZ: L.tool.cellB,
     dimensions: () => [],
     scope: CELL_B,
@@ -135,6 +135,42 @@ function toolComponents(L: ProducerLayout): ComponentDef<ProducerLayout>[] {
         scope: { moduleId: mid, activity: "geometry_only" },
       }),
     ),
+    {
+      assetId: "common_exhaust_channel",
+      nodeKey: "mod01.common_exhaust",
+      name: "Common exhaust channel (cells A / B)",
+      kind: "vacuum",
+      assembly: "twin_module",
+      parentAssetId: "mod01_enclosure",
+      description: "두 cell의 배기 포트가 공유 벽 안 중간면에서 만나 아래로 내려가는 공통 배기 채널. 그 아래에 throttle valve, isolation valve, pump가 하나씩 있다.",
+      materialRef: "aluminum_anodized",
+      materialNote: "Body bore lining (가정)",
+      selectable: true,
+      explode: { dir: [0, -1, 0], distance: 0.25 },
+      cutaway: "keep",
+      dimensions: (L) => [mm("Channel diameter", L.tool.sharedExhaust.rChannel * 2)],
+      structuralBasis: "AMAT 특허 US5855681(tandem process region, common exhaust channel, single throttle / pump), US10428426(twin-volume chamber). 경로 구성만 따랐고 치수는 가정이다.",
+      assumptions: ["채널 지름, 낙하 위치, valve 높이는 대표값이다. 실제 Producer SE의 배기 경로 치수가 아니다."],
+      scope: MOD01,
+    },
+    {
+      assetId: "remote_plasma_source",
+      nodeKey: "mod01.remote_plasma_source",
+      name: "Remote plasma clean source (shared, with gas feed block)",
+      kind: "gas",
+      assembly: "twin_module",
+      parentAssetId: "mod01_enclosure",
+      description: "두 cell이 같이 쓰는 원격 플라즈마 세정원과 중앙 gas feed block. 세정원은 두 lid 사이 twin body 위에 선 4기둥 받침대에 얹혀 있다(받침대 형상은 가정). 세정 gas를 두 cell의 gas inlet으로 보내는 경로만 표현하고, 세정 순서나 시간은 정하지 않았다.",
+      materialRef: "painted_housing",
+      materialNote: "Painted housing (가정)",
+      selectable: true,
+      explode: UP(0.35),
+      cutaway: "keep",
+      dimensions: (L) => [mm("Source width", L.tool.remoteClean.size[0]), mm("Source height", L.tool.remoteClean.size[1])],
+      structuralBasis: "AMAT 특허 US10428426(chamber pair가 원격 플라즈마 세정원 하나와 중앙 gas feed를 공유), US5855681(chamber에 장착한 원격 세정원). 크기와 높이는 가정이다.",
+      assumptions: ["Lid 위 위치와 크기는 대표값이다."],
+      scope: MOD01,
+    },
     { assetId: "idle_load_ports", nodeKey: "efem.load_ports_idle", name: "Load ports LP2 / LP3 (idle)", kind: "station", assembly: "tool_exterior", parentAssetId: "efem_enclosure", description: "시연에 쓰지 않는 load port 두 개. Station id가 없고 OHT 인계 대상이 아니다.", materialRef: "painted_offwhite", materialNote: "Painted frame plate (가정)", selectable: true, explode: { dir: [-1, 0, 0], distance: 0.6 }, cutaway: "keep", dimensions: () => [], scope: { moduleId: "EFEM", activity: "idle" } },
     { assetId: "facility_interface", nodeKey: "tool.facility_interface", name: "Facility interface (gas / RF power / exhaust / coolant)", kind: "frame", assembly: "tool_exterior", parentAssetId: "tool_enclosure", description: "Twin module 후면 bulkhead. Fab utility가 들어오는 위치만 표현하며 배관 사양과 유량은 정하지 않았다.", materialRef: "stainless", materialNote: "Bulkhead fittings (가정)", selectable: true, explode: { dir: [1, 0, 0], distance: 0.3 }, cutaway: "keep", dimensions: () => [], scope: MOD01 },
   ];

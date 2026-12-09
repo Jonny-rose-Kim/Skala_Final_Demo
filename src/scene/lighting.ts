@@ -9,6 +9,7 @@ import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight";
 import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight";
 import { PointLight } from "@babylonjs/core/Lights/pointLight";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
+import { CascadedShadowGenerator } from "@babylonjs/core/Lights/Shadows/cascadedShadowGenerator";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
@@ -20,7 +21,8 @@ export class LightingRig {
   readonly fill: HemisphericLight;
   readonly headlamp: PointLight;
   readonly plasmaLight: PointLight;
-  readonly shadow: ShadowGenerator;
+  /** Cascaded shadows: sharp contact shadows near the camera and still-present shadows across the bay overview. */
+  readonly shadow: CascadedShadowGenerator;
   private preset: LightingPreset = "exterior";
 
   constructor(
@@ -28,19 +30,23 @@ export class LightingRig {
     env: BaseTexture,
   ) {
     scene.environmentTexture = env;
-    scene.environmentIntensity = 0.75;
+    // the bay's own baked IBL is darker than the studio HDRI it replaced (no bright softboxes)
+    // less ambient, a stronger and steeper key: tops of the tools catch the ceiling light, sides fall off and the
+    // floor carries the tool shadows (a flat ambient term made every surface the same mid grey)
+    scene.environmentIntensity = env.name === "bayEnvironment" ? 0.85 : 0.75;
 
-    this.key = new DirectionalLight("key", new Vector3(-0.55, -1, 0.35).normalize(), scene);
+    this.key = new DirectionalLight("key", new Vector3(-0.42, -1, 0.28).normalize(), scene);
     this.key.position = new Vector3(1.6, 3.2, -1.0);
-    this.key.intensity = 1.15;
-    this.key.diffuse = new Color3(1, 0.98, 0.95);
+    this.key.intensity = 1.55;
+    // cleanroom LED panels read neutral-cool (about 5000-5500 K)
+    this.key.diffuse = new Color3(0.97, 0.985, 1.0);
     this.key.specular = new Color3(1, 1, 1);
-    this.key.shadowMinZ = 0.5;
-    this.key.shadowMaxZ = 6;
+    this.key.shadowMinZ = 0.05;
+    this.key.shadowMaxZ = 60;
 
     this.fill = new HemisphericLight("fill", new Vector3(0, 1, 0), scene);
     this.fill.intensity = 0.18;
-    this.fill.diffuse = new Color3(0.9, 0.93, 1.0);
+    this.fill.diffuse = new Color3(0.92, 0.95, 1.0);
     this.fill.groundColor = new Color3(0.25, 0.24, 0.22);
     this.fill.specular = Color3.Black();
 
@@ -56,26 +62,31 @@ export class LightingRig {
     this.plasmaLight.specular = new Color3(0.2, 0.2, 0.2);
     this.plasmaLight.includedOnlyMeshes = [];
 
-    this.shadow = new ShadowGenerator(2048, this.key);
+    this.shadow = new CascadedShadowGenerator(2048, this.key);
+    this.shadow.numCascades = 4;
+    this.shadow.lambda = 0.85;
+    this.shadow.stabilizeCascades = true;
+    this.shadow.cascadeBlendPercentage = 0.08;
+    this.shadow.shadowMaxZ = 40;
     this.shadow.usePercentageCloserFiltering = true;
     this.shadow.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
-    this.shadow.bias = 0.0015;
-    this.shadow.normalBias = 0.02;
+    this.shadow.bias = 0.002;
+    this.shadow.normalBias = 0.015;
     this.shadow.forceBackFacesOnly = true;
-    this.shadow.setDarkness(0.3);
+    this.shadow.setDarkness(0.22);
     this.shadow.transparencyShadow = false;
   }
 
   setPreset(p: LightingPreset): void {
     this.preset = p;
     if (p === "inspection") {
-      this.scene.environmentIntensity = 0.9;
+      this.scene.environmentIntensity = this.scene.environmentTexture?.name === "bayEnvironment" ? 1.2 : 0.9;
       this.key.intensity = 0.9;
       this.fill.intensity = 0.35;
       this.headlamp.intensity = 10;
     } else {
-      this.scene.environmentIntensity = 0.75;
-      this.key.intensity = 1.15;
+      this.scene.environmentIntensity = this.scene.environmentTexture?.name === "bayEnvironment" ? 0.85 : 0.75;
+      this.key.intensity = 1.55;
       this.fill.intensity = 0.18;
       this.headlamp.intensity = 0;
     }

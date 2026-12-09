@@ -88,6 +88,20 @@ export type MaterialRef =
   | "amber_polycarbonate"
   | "indicator_green"
   | "indicator_blue"
+  // signal-tower lenses (unlit colour; the scene adds emission from the scripted preview status)
+  | "lamp_red"
+  | "lamp_amber"
+  | "lamp_green"
+  | "lamp_blue"
+  // signage decals from the shared atlas (public/textures/tool_signage.png), alpha-tested
+  | "signage"
+  // static HMI mimic screens (emissive textures, illustrative; no values): generic / etch cluster / clean tool
+  | "hmi_screen"
+  | "hmi_screen_producer"
+  | "hmi_screen_etch"
+  | "hmi_screen_clean"
+  // wrap-around pipe ID markers (public/textures/pipe_markers.png): service name and flow arrows only
+  | "pipe_marker"
   | "none";
 
 /** How the cutaway sector treats a component. */
